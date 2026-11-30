@@ -18,6 +18,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Informe unido en HTML y Word (analysis/build_report.py)
+report = [
+    "markdown>=3.5",
+    "python-docx>=1.1",
+]
 # Monitor en vivo (realtime/live_plot.py)
 monitor = [
     "pyqtgraph>=0.13",

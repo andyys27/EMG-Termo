@@ -8,7 +8,8 @@ Para cada sesión:
   1. QC de la grabación (siempre se recalcula).
   2. Pipeline EMG (processed/emg/).
   3. Termografía (processed/thermal/ e integrado/), si hay thermal/raw/.
-  4. Figuras del informe copiadas y numeradas en processed/informe/ (FIGURAS_INFORME).
+  4. Figuras del informe copiadas y numeradas en processed/informe/ (FIGURAS_INFORME) y el informe
+     unido Informe_<sujeto>.md/.html/.docx (analysis/build_report.py).
   5. processed/reproducibilidad.json: versión del protocolo, commit de git (y si había cambios sin
      commit), huellas SHA-256 de la configuración y de los datos crudos, versiones de Python y librerías.
 
@@ -124,6 +125,9 @@ def process(session: Path, clean: bool) -> dict:
     }
     (proc / "reproducibilidad.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
     write_readme(session)
+    import build_report  # Informe unido (md, html, docx) con las figuras recién copiadas
+
+    build_report.main(["--session", str(session)])
     if manifest["git"]["uncommitted_changes"]:
         print("⚠ Hay cambios sin commit: el commit registrado no reproduce exactamente estos resultados")
     print(f"Figuras del informe: {len(copied)} en {dst}")
