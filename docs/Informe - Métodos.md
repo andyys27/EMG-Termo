@@ -2,7 +2,7 @@
 
 ## Diseño y participante
 
-Estudio piloto exploratorio de medidas repetidas intra-sujeto, conforme al protocolo BI2005-EMG-Equipo 4 (versión 2.0). Participó una voluntaria de 20 años (código S01) con una lesión de fibrosis en la pierna izquierda. Firmó el consentimiento informado y respondió el cuestionario de salud previo, sin cumplir criterios de exclusión. [Confirmar pierna evaluada: las fotos indican la derecha, sin lesión, con kinesiotape en la izquierda.] La sesión se realizó el 25 de noviembre de 2026 en una sala a 20–24 °C, después de 10 minutos de aclimatación.
+Estudio piloto exploratorio de medidas repetidas intra-sujeto, conforme al protocolo BI2005-EMG-Equipo 4 (versión 2.0). Participó una voluntaria de 20 años (código S01) con una lesión de fibrosis en la pierna izquierda. Firmó el consentimiento informado y respondió el cuestionario de salud previo, sin cumplir criterios de exclusión. Como indica el protocolo, los electrodos se colocaron en la pierna sin lesión: se evaluó la pierna derecha. La pierna izquierda llevaba kinesiotape sobre la cara lateral del muslo y la rodilla. La sesión se realizó el 25 de noviembre de 2026 en una sala a 20–24 °C, después de 10 minutos de aclimatación.
 
 ## Sistema de adquisición de EMG
 
@@ -57,7 +57,7 @@ Las regiones de interés (ROI) son rectángulos definidos sobre T1:
 | --- | --- | --- |
 | VL | Franja medial contigua a los electrodos del vasto lateral | 30 × 75 |
 | Rodilla | Rótula, entre los electrodos de referencia | 30 × 34 |
-| Control | Zona homóloga del muslo contralateral, sin electrodos | 30 × 75 |
+| Control | Zona homóloga del muslo izquierdo (lesionado, con kinesiotape), sin electrodos | 30 × 75 |
 
 Los píxeles de los electrodos se excluyeron de las ROI. Como la posición de la cámara y la postura cambiaron un poco entre capturas, cada termograma se alineó con T1 estimando su traslación por correlación de fase. Las ROI y las zonas excluidas se desplazaron esa misma cantidad, sin remuestrear las temperaturas.
 
