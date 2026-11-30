@@ -1,33 +1,112 @@
 {
-  "_comment": "ROI térmicas por vista (Fotric H6). Coordenadas en píxeles de la matriz exportada (x, y; origen arriba-izquierda). PENDIENTE: definir sobre una imagen de muestra real; las mismas ROI se usan en T0, T1 y T2 (y en las muestras intermedias si las hay).",
+  "_comment": "ROI térmicas por vista (FOTRIC TK6, matriz 384×288 px; x, y desde arriba-izquierda). Coordenadas sobre la captura de referencia (delta_reference = T1); en las demás capturas las ROI se desplazan con la alineación por correlación de fase. Definidas el 30 nov sobre S01 T1.",
   "version": "0.1",
-  "image_size": { "width": null, "height": null },
+  "image_size": {
+    "width": 384,
+    "height": 288
+  },
   "units": "px",
   "emissivity": 0.98,
-  "moments": ["T0_PRE", "T1_DURING", "T2_POST"],
-  "stats": ["mean", "max", "std"],
-  "delta_reference": "T0_PRE",
+  "moments": [
+    "T1",
+    "T2",
+    "T3",
+    "T4",
+    "T5",
+    "T6",
+    "T7"
+  ],
+  "stats": [
+    "mean",
+    "max",
+    "std"
+  ],
+  "delta_reference": "T1",
   "views": {
     "ANT": {
       "description": "Cara anterior del muslo (sobre el vasto lateral)",
       "rois": [
-        { "name": "VL", "type": "polygon", "points": [] },
-        { "name": "rodilla", "type": "polygon", "points": [] },
-        { "name": "control", "type": "rect", "x": null, "y": null, "w": null, "h": null }
+        {
+          "name": "VL",
+          "type": "rect",
+          "x": 96,
+          "y": 90,
+          "w": 30,
+          "h": 75,
+          "_comment": "franja medial contigua a los electrodos del VL (x≈88–97, y≈97–160)"
+        },
+        {
+          "name": "rodilla",
+          "type": "rect",
+          "x": 96,
+          "y": 166,
+          "w": 30,
+          "h": 34,
+          "_comment": "rótula, entre los electrodos de referencia (85–95, 190–205) y (120–135, 200–215)"
+        },
+        {
+          "name": "control",
+          "type": "rect",
+          "x": 240,
+          "y": 90,
+          "w": 30,
+          "h": 75,
+          "_comment": "muslo contralateral, homólogo al VL; revisar el kinesiotape en la cara lateral"
+        }
       ]
     },
     "POS": {
       "description": "Cara posterior del muslo (sobre el bíceps femoral)",
       "rois": [
-        { "name": "BF", "type": "polygon", "points": [] },
-        { "name": "rodilla", "type": "polygon", "points": [] },
-        { "name": "control", "type": "rect", "x": null, "y": null, "w": null, "h": null }
+        {
+          "name": "BF",
+          "type": "polygon",
+          "points": []
+        },
+        {
+          "name": "rodilla",
+          "type": "polygon",
+          "points": []
+        },
+        {
+          "name": "control",
+          "type": "rect",
+          "x": null,
+          "y": null,
+          "w": null,
+          "h": null
+        }
       ]
     }
   },
   "exclude": {
     "_comment": "Zonas a excluir (p. ej., electrodos) por vista",
-    "ANT": [],
+    "ANT": [
+      {
+        "name": "electrodos_VL",
+        "type": "rect",
+        "x": 84,
+        "y": 94,
+        "w": 17,
+        "h": 70
+      },
+      {
+        "name": "electrodo_ref_lateral",
+        "type": "rect",
+        "x": 82,
+        "y": 186,
+        "w": 16,
+        "h": 22
+      },
+      {
+        "name": "electrodo_ref_medial",
+        "type": "rect",
+        "x": 118,
+        "y": 196,
+        "w": 20,
+        "h": 22
+      }
+    ],
     "POS": []
   }
 }

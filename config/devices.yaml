@@ -34,6 +34,16 @@ adc:
     high_count_raw: 4075
   v_per_count: null            # PENDIENTE (Fase 1): voltios por cuenta de una conversión
 
+  # Fuga entre canales del ADC multiplexado: cuando ch1 tiene excursiones grandes, una fracción aparece
+  # en ch2 (S01: ch2 ≈ 0.22·ch1 durante las sentadillas). Se resta antes del filtrado: ch2 ← ch2 − k(t)·ch1.
+  # "adaptive": k por ventana de window_s (mínimos cuadrados, limitado a [0, k_max]); un número = k fijo;
+  # null = sin corrección.
+  crosstalk:
+    ch2_from_ch1: adaptive
+    ch1_from_ch2: null
+    window_s: 0.5
+    k_max: 0.5
+
 analog:
   instrumentation_amp: AD620
   isolation_amp: ISO124
@@ -47,22 +57,10 @@ analog:
   power: 4 × 9 V (baterías)
   drl: true
 
-video:
-  device: null                 # PENDIENTE (decisión 4): modelo de celular
-  fps: 120                     # Plan B: 60
-  view: sagital
-  side: right
-  distance_m: [2, 3]
-  pose_model: pose_landmarker_full.task
-  landmarks:
-    right: { hip: 24, knee: 26, ankle: 28 }
-    left:  { hip: 23, knee: 25, ankle: 27 }
-  frame_stride: 2
-  max_angle_error_deg: 5       # Validación con goniómetro (0°, 45°, 90°)
-
 thermal_camera:
   model: Fotric H6
   control: manual              # Software propio; se asocia por hora (events.csv)
   emissivity: 0.98             # Confirmar con documentación de la H6
-  export_format: null          # PENDIENTE: CSV de matriz o imagen radiométrica
+  export_format: csv_matrix    # AnalyzIR: matriz 384×288 en °C, coma decimal (ver processing/thermal/loader.py)
+  resolution_px: [384, 288]
   room_temp_c: [20, 24]

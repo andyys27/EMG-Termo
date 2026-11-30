@@ -4,6 +4,9 @@ data/<sujeto>_<AAAAMMDD_HHMMSS>/
     emg_raw.csv, frames.csv   (los escribe Recorder)
     events.csv                t_pc_s, event, detail   (t_pc_s = hora de la PC, segundos Unix)
     session.json
+    thermal/raw/              se crea vacía para copiar ahí la exportación de termografía
+
+La estructura completa está en core/layout.py.
 """
 from __future__ import annotations
 
@@ -13,6 +16,8 @@ import re
 import time
 from datetime import datetime
 from pathlib import Path
+
+from .layout import ensure_dirs
 
 
 class Session:
@@ -33,6 +38,7 @@ class Session:
             raise ValueError("el sujeto solo puede tener letras, números, '_' y '-'")
         folder = Path(root) / f"{subject}_{datetime.now():%Y%m%d_%H%M%S}"
         folder.mkdir(parents=True, exist_ok=False)
+        ensure_dirs(folder)
         return cls(folder, subject)
 
     @property

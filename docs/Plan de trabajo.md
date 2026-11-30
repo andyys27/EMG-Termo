@@ -1,10 +1,14 @@
-# Plan de trabajo v5.1: sistema EMG + video + termografía (completo)
+# Plan de trabajo v5.3: sistema EMG + termografía (completo)
 
-Nov 19, 2026 · @Andres
+Nov 19, 2026 · @Andres · actualizado el 30 nov 2026
+
+> **Cambios del 30 nov (v5.3), protocolo v2.0.** (1) **Termografía en 7 momentos (T1–T7)**, solo vista anterior, cámara FOTRIC TK6 a 1.43 m: T1/T2 antes y después del reposo, T3/T4 antes y después de la CVM, T5 antes de la serie 1, T6 después de la serie 3 y T7 al final del enfriamiento. Eventos `THERMAL_T1` … `THERMAL_T7` (teclas `t1` … `t7`); el ΔT se calcula respecto a T1. (2) Enfriamiento de 15 s, metrónomo a 60 bpm y normalización a %CVM. (3) Los eventos de la sesión S01 (25 nov) se reconstruyeron a partir del EMG y del orden de las fotos; el original está en `events_original.csv`.
+
+> **Cambios del 25 nov (v5.2).** (1) **Se retira el análisis de movimiento por video** (ángulo de rodilla con MediaPipe y sincronía video–EMG): no fue posible grabar el video. Las repeticiones se segmentan con los picos de la envolvente EMG. El código de video se eliminó del repositorio. (2) **Nueva secuencia del protocolo:** reposo (con T0) → MVC → descanso → 3 series de 20 sentadillas con descansos de ~15 s → enfriamiento de 30 s → T2. T1 son varias capturas térmicas a lo largo del ejercicio. Las secciones que siguen ya reflejan estos cambios; donde se menciona el video es solo como antecedente.
 
 ## 1. Contexto y alcance
 
-Este documento es el plan completo para construir y validar un sistema que mide, durante una sentadilla con peso corporal, la actividad eléctrica del vasto lateral (VL) y del bíceps femoral (BF), el ángulo de rodilla y la temperatura de la piel del muslo. Se entiende sin consultar otros documentos. La fecha límite es el **2 de diciembre de 2026**, fin del periodo de cuatro semanas que fija el protocolo (inició el 9 de noviembre); confirmarla con el docente.
+Este documento es el plan completo para construir y validar un sistema que mide, durante una sentadilla con peso corporal, la actividad eléctrica del vasto lateral (VL) y del bíceps femoral (BF) y la temperatura de la piel del muslo (el ángulo de rodilla por video quedó fuera del alcance; ver cambios v5.2). Se entiende sin consultar otros documentos. La fecha límite es el **2 de diciembre de 2026**, fin del periodo de cuatro semanas que fija el protocolo (inició el 9 de noviembre); confirmarla con el docente.
 
 | Elemento | Qué dice el protocolo BI2005-EMG-Equipo 4 (versión del 12 de noviembre de 2026) |
 | --- | --- |
@@ -12,15 +16,15 @@ Este documento es el plan completo para construir y validar un sistema que mide,
 | Tipo de estudio | Piloto académico original, sin cálculo de potencia estadística |
 | Objetivo | Comparar amplitud RMS y latencia EMG de VL y BF en tres fases de una sentadilla parcial (inicio, pico de contracción y recuperación), con ventanas de 500 ms, y relacionarlas con el movimiento de la rodilla y con la temperatura antes, durante y después del ejercicio |
 | Hipótesis | El RMS del VL será mayor en la fase de pico que en inicio, recuperación y reposo; el BF mostrará menor activación (co-contracción); tras el ejercicio el RMS vuelve hacia el reposo y la temperatura de la piel difiere de la basal |
-| Muestra | 1 a 2 voluntarios sanos y adultos, integrantes del equipo; 20 repeticiones por sujeto; estadística descriptiva dentro de cada sujeto |
-| Ejercicio | Sentadilla parcial a 90° de flexión de rodilla (verificada con goniómetro), metrónomo a 60 bpm, 2 series de 10 repeticiones |
+| Muestra | 1 a 2 voluntarios sanos y adultos, integrantes del equipo; 60 repeticiones por sujeto; estadística descriptiva dentro de cada sujeto |
+| Ejercicio | Sentadilla parcial a 90° de flexión de rodilla (verificada con goniómetro), 3 series de 20 repeticiones con ~15 s de descanso entre series (cambio del 25 nov) |
 | Duración del registro | Aproximadamente 10 minutos por sujeto |
 | Objetivos específicos | Medir el tiempo de preparación; registrar sEMG en reposo, series y recuperación; procesar offline; extraer amplitud máxima y media, frecuencia mediana (MDF) y latencia de inicio; registrar imágenes térmicas anterior y posterior del muslo antes, durante y después |
 
 **Qué se entrega**
 
 1. Un nodo EMG funcional (circuito analógico + ESP32-S3) con calidad de señal demostrada con mediciones.
-2. Registros de 1 a 2 sujetos con EMG, video del movimiento y termogramas.
+2. Registros de 1 a 2 sujetos con EMG y termogramas.
 3. Tablas y gráficas: RMS máximo y medio por fase, MDF, latencia de inicio, diagramas de caja y análisis térmico por región de interés.
 4. Protocolo e informe con las limitaciones declaradas.
 
@@ -64,8 +68,8 @@ Al 19 de noviembre el circuito está construido y el software está escrito, per
 | Muestreo | 2000 Hz por canal; el ADC mide a 32 kHz y suma 8 conversiones por muestra | El protocolo exige al menos 1 kHz; con 2 kHz el filtro de 312 Hz tiene mejor margen anti-aliasing |
 | Transmisión | Datos por UDP (tramas binarias con CRC16), control por TCP, Wi-Fi 2.4 GHz | UDP no bloquea el muestreo; los huecos se detectan por número de secuencia |
 | Firmware | Valida y marca la calidad; no filtra | El análisis queda reproducible y cambiable sin reprogramar |
-| Movimiento | Video de celular a 120 fps + MediaPipe; Kinovea y goniómetro solo para validar | Se descartó Vicon |
-| Sincronía video–EMG | 3 flexo-extensiones rápidas de rodilla al inicio | No requiere hardware extra |
+| Movimiento | **Retirado el 25 nov:** no se pudo grabar el video. Las repeticiones se segmentan con picos del EMG | Antes: video a 120 fps + MediaPipe |
+| Sincronía video–EMG | Ya no aplica (sin video) | — |
 | Machine learning | No se usa | Con 20 repeticiones por sujeto no hay datos para entrenar; las fases se definen con reglas |
 | Termografía | Cámara manejada con su propio software; archivos asociados a la sesión por hora | No se controla por red |
 | Procesamiento | Offline en Python: quitar offset, rectificar, RMS en ventanas de 500 ms, envolvente pasa-bajas 2–5 Hz | Lo pide el protocolo |
@@ -130,7 +134,6 @@ emg-thermo-squat/
 │
 ├── docs/                           Documentación del proyecto
 │   ├── fase0_ajustes_al_protocolo.md   Cambios propuestos al protocolo de BI2005
-│   ├── guia_grabacion_video.md     Cómo grabar el video (120 fps, encuadre, ropa, luz)
 │   ├── consentimiento_informado.md Formato de consentimiento y alcance de publicación
 │   └── decisiones_arquitectura.md  Registro de decisiones y su estado
 │
@@ -165,11 +168,7 @@ emg-thermo-squat/
 │   │   │   ├── filters.py          Pasa-banda fase cero, RMS por ventanas, envolvente
 │   │   │   ├── normalization.py    Referencia mean_valid_peaks o max_rms; % del pico
 │   │   │   ├── features.py         RMS máx/medio, MDF (Welch), latencia de inicio
-│   │   │   └── segmentation.py     Repeticiones y 3 fases (ángulo > metrónomo > picos EMG)
-│   │   ├── kinematics/
-│   │   │   ├── knee_angle.py       Ángulo de rodilla en píxeles, suavizado, velocidad angular
-│   │   │   └── angle_io.py         Lee/escribe el CSV de ángulo y su .quality.json
-│   │   ├── sync/align.py           Alinea video y EMG con SYNC_MOVE (correlación cruzada)
+│   │   │   └── segmentation.py     Repeticiones y 3 fases (picos EMG o metrónomo)
 │   │   └── thermal/
 │   │       ├── loader.py           [por escribir] Lee la exportación de la H6
 │   │       └── roi.py              [por escribir] Estadísticos por ROI y ΔT
@@ -177,11 +176,10 @@ emg-thermo-squat/
 │       ├── simulate_device.py      Nodo falso para probar sin hardware
 │       ├── import_external_csv.py  Convierte CSV de Biopac/osciloscopio al formato de sesión (plan B)
 │       ├── phase1_characterize.py  Ruido, barrido en frecuencia y calibración del ADC (Fase 1)
-│       ├── video_pose.py           MediaPipe: video → CSV de ángulo + video de depuración
 │       └── capture_raw.py          [por escribir] Captura corta cruda del nodo para la Fase 1
 │
 ├── analysis/                       Scripts de principio a fin sobre una sesión
-│   ├── run_emg_pipeline.py         EMG + ángulo → processed/ (tablas y figuras)
+│   ├── run_emg_pipeline.py         EMG → processed/ (tablas y figuras)
 │   ├── run_thermal_analysis.py     [por escribir] Termografía: ROI, ΔT y figura
 │   └── make_report.py              [por escribir] Tablas y figuras finales del informe
 │
@@ -189,14 +187,16 @@ emg-thermo-squat/
 │   ├── test_protocol.py            Tramas, CRC y banderas
 │   ├── test_phase1.py              Herramientas de caracterización de la Fase 1
 │   ├── test_processing.py          Filtros, normalización, características, segmentación
-│   ├── test_knee_angle.py          Ángulo y sincronía video–EMG (datos sintéticos)
 │   ├── test_end_to_end_sim.py      Sesión simulada completa: lanzador → grabación → pipeline
 │   ├── test_thermal.py             [por escribir] Módulo térmico con matriz sintética
 │   └── vectors/frames.json         Tramas de referencia compartidas con el firmware
 │
 ├── data/                           Datos crudos por sesión (local, fuera de Git)
-│   └── <sujeto>_<fecha>/           emg_raw.csv, frames.csv, events.csv, session.json,
-│                                   angulo.csv, thermal/, processed/
+│   └── <sujeto>_<fecha>/           emg_raw.csv, frames.csv, events.csv, session.json
+│       ├── thermal/raw/            Exportación de AnalyzIR sin renombrar (CSV, IR_*.jpg, .txt)
+│       ├── thermal/index.csv       Momento, vista y parámetros de cada captura
+│       └── processed/              Resultados EMG; processed/thermal/ para termografía
+│                                   (estructura definida en host/emgthermo/core/layout.py)
 ├── results/                        Figuras y tablas finales del informe
 └── cloud/ y web/                   Dashboard público (opcional, Fase 6)
 ```
@@ -206,18 +206,17 @@ emg-thermo-squat/
 | Archivo | Qué hace | Estado |
 | --- | --- | --- |
 | `README.md` | Resumen, comandos de uso y estado de lo probado y lo no probado | Listo |
-| `pyproject.toml` | Dependencias de Python (numpy, scipy, pandas, pyyaml, matplotlib; opcionales: mediapipe y opencv para video, pyqtgraph para monitor) y configuración de pytest | Listo |
+| `pyproject.toml` | Dependencias de Python (numpy, scipy, pandas, pyyaml, matplotlib; opcional: pyqtgraph para monitor) y configuración de pytest | Listo |
 | `config/protocol_squat.yaml` | Parámetros del protocolo: 2 series × 10 repeticiones, ciclo del metrónomo, duración de reposo, pausa y recuperación, límites de las 3 fases, ventana RMS de 500 ms, envolvente a 3 Hz, detección de latencia (envolvente a 10 Hz, umbral de media + 3 desviaciones del reposo), banda de MDF (20–300 Hz), método de normalización y regla de exclusión. Los valores no definidos están marcados PENDIENTE o PROPUESTA | Listo; valores por confirmar |
 | `config/devices.yaml` | Puertos de red (TCP 5006, UDP 5005), muestreo, canales, sobremuestreo ×8, datos del circuito (AD620, ganancia, banda, notch), umbrales de saturación del ADC, `v_per_count` (vacío hasta calibrarlo) y datos del video | Listo; falta calibrar |
 | `config/quality_thresholds.yaml` | Umbrales de calidad: pérdida máxima de tramas, hueco máximo, fracción de saturación, ruido de reposo y proporción de 60 Hz. Provisionales | Listo; ajustar con la Fase 1 |
 | `config/thermal_rois.json` | Polígonos o coordenadas de las ROI (VL, BF, rodilla y control) por vista | Por escribir |
-
+e
 ### Documentos y hardware
 
 | Archivo | Qué hace | Estado |
 | --- | --- | --- |
 | `docs/fase0_ajustes_al_protocolo.md` | Cómo se alineó el software con el protocolo, inconsistencias detectadas y texto propuesto para las secciones vacías (metodología, riesgos, protección de datos) | Listo |
-| `docs/guia_grabacion_video.md` | Montaje del celular, procedimiento de grabación y validación del ángulo | Listo |
 | `docs/consentimiento_informado.md` | Borrador de consentimiento con la cláusula de difusión pública; debe revisarlo el docente o comité | Borrador |
 | `docs/decisiones_arquitectura.md` | Registro de decisiones y su estado | Listo; actualizar |
 | `hardware/fase1_procedimiento_mediciones.md` | Los 8 pasos de medición del circuito y riesgos a revisar | Listo |
@@ -252,16 +251,12 @@ emg-thermo-squat/
 | `processing/emg/filters.py` | Cuentas a µV, quitar offset, pasa-altas, notch opcional, RMS en ventanas, envolvente y relleno de huecos | Listo |
 | `processing/emg/normalization.py` | Referencia por promedio de picos válidos o por RMS máximo, y conversión a % de la referencia | Listo |
 | `processing/emg/features.py` | MDF, RMS máximo y medio por segmento, latencia de inicio | Listo |
-| `processing/emg/segmentation.py` | Repeticiones por ángulo, por metrónomo o por picos del EMG; división en las 3 fases | Listo |
-| `processing/kinematics/knee_angle.py` | Ángulo de flexión de rodilla a partir de cadera, rodilla y tobillo, conversión a píxeles, relleno de huecos, suavizado y resumen de calidad | Listo con datos sintéticos |
-| `processing/kinematics/angle_io.py` | Lectura del CSV de ángulo (de `video_pose.py` o de Kinovea) | Listo |
-| `processing/sync/align.py` | Sincronía video–EMG: correlación cruzada, localización de las 3 flexo-extensiones y deriva lineal | Listo con datos sintéticos |
+| `processing/emg/segmentation.py` | Repeticiones por picos del EMG o por metrónomo; división en las 3 fases | Listo |
 | `processing/thermal/loader.py` | Lectura tolerante del CSV exportado por la cámara térmica | Por escribir |
 | `processing/thermal/roi.py` | Estadísticas por ROI y ΔT | Por escribir |
 | `tools/simulate_device.py` | Nodo EMG simulado para probar todo sin hardware | Listo |
 | `tools/import_external_csv.py` | Convierte una captura de Biopac u osciloscopio al formato de sesión | Listo; sin probar con archivo real |
 | `tools/phase1_characterize.py` | Analiza el barrido en frecuencia, el ruido y la calibración del ADC de la Fase 1 | Listo con datos sintéticos |
-| `tools/video_pose.py` | Ángulo de rodilla desde video con MediaPipe; escribe el CSV, un reporte de calidad y un video de depuración | Sin probar con video real |
 
 ### Análisis, pruebas y datos
 
@@ -270,9 +265,9 @@ emg-thermo-squat/
 | `analysis/run_emg_pipeline.py` | Procesa una sesión completa y escribe en `processed/`: QC, referencia de normalización, características por fase, latencias, resumen por etapa, estadísticas y dos figuras | Listo con simulación |
 | `analysis/run_thermal_analysis.py` | Procesa los termogramas de una sesión y escribe tablas de ΔT por ROI | Por escribir |
 | `analysis/make_report.py` | Reúne las tablas y figuras de EMG, ángulo y temperatura en una carpeta de resultados | Por escribir |
-| `tests/test_protocol.py`, `test_phase1.py`, `test_processing.py`, `test_knee_angle.py`, `test_end_to_end_sim.py` | Pruebas automáticas; la última corre la sesión simulada completa | Listo (27 pruebas) |
 | `tests/vectors/frames.json` | Trama de ejemplo compartida con el firmware | Listo |
-| `tests/test_thermal.py` | Pruebas del módulo térmico con imágenes sintéticas | Por escribir |
+| `tests/test_protocol.py`, `test_phase1.py`, `test_processing.py`, `test_end_to_end_sim.py` | Pruebas automáticas; la última corre la sesión simulada completa | Listo |
+| `tests/test_thermal.py` | Pruebas del módulo térmico, del índice de capturas y de las etapas repetidas | Listo |
 | `data/` | Datos crudos de cada sesión; no se versiona y se respalda aparte | Local |
 | `results/` | Figuras y tablas finales para el informe | Local |
 | `cloud/supabase/` | Esquema SQL y políticas de lectura pública; solo si se hace el dashboard | Opcional |
@@ -431,7 +426,7 @@ g++ -std=c++17 -Iinclude test/test_validator_host.cpp -o /tmp/tv && /tmp/tv
 3. Windows: permitir el puerto **UDP 5005** en el firewall (o aceptar el aviso la primera vez que corre Python). Si no llegan datos, casi siempre es esto.
 4. Anotar la IP del nodo (monitor serie).
 
-**Cómo funciona el lanzador** (`launcher/run_session.py`). Conecta por TCP, ejecuta `HELLO`, mide la sincronía de reloj con varios `PING`/`PONG` (se usa el de menor tiempo de ida y vuelta, y deriva lineal), hace `ARM`, y al empezar `START` recibe las tramas por UDP. Guarda `emg_raw.csv`, `frames.csv`, `events.csv` y `session.json`. Mientras corre, el operador marca los eventos con teclas (REST, SERIE, PAUSA, RECOVERY, SYNC\_MOVE, termografías T0/T1/T3). La lista de eventos y su orden están en la sección 15.
+**Cómo funciona el lanzador** (`launcher/run_session.py`). Conecta por TCP, ejecuta `HELLO`, mide la sincronía de reloj con varios `PING`/`PONG` (se usa el de menor tiempo de ida y vuelta, y deriva lineal), hace `ARM`, y al empezar `START` recibe las tramas por UDP. Guarda `emg_raw.csv`, `frames.csv`, `events.csv` y `session.json`. Mientras corre, el operador marca los eventos con teclas (REST, SERIE, PAUSA, RECOVERY, SYNC\_MOVE, termografías T1–T7). La lista de eventos y su orden están en la sección 15.
 
 **Comandos**
 
@@ -479,9 +474,9 @@ python -m emgthermo.realtime.live_plot --port 5105
 
 **Entregable.** Una sesión de 10 min en `data/` con su informe de calidad.
 
-## 10. Fase 4: procesamiento EMG, video y sincronía (23–25 de noviembre)
+## 10. Fase 4: procesamiento EMG (23–25 de noviembre)
 
-**Objetivo.** Convertir una sesión cruda en resultados: RMS por fase de la sentadilla, normalización, frecuencia mediana, latencia de inicio y gráficas, usando el ángulo de rodilla obtenido del video del celular. Todo offline y reproducible con un solo comando. El procesamiento EMG está probado con datos sintéticos; la detección con MediaPipe **no se ha probado con video real** (no hubo acceso a internet para descargar el modelo).
+**Objetivo.** Convertir una sesión cruda en resultados: RMS por fase de la sentadilla, normalización, frecuencia mediana, latencia de inicio y gráficas, segmentando las repeticiones con los picos de la envolvente EMG dentro de cada serie (sin video desde el 25 nov). Todo offline y reproducible con un solo comando.
 
 ### 10.1 Cadena de procesamiento EMG
 
@@ -491,7 +486,7 @@ python -m emgthermo.realtime.live_plot --port 5105
 | 2 | Filtro pasa-banda de fase cero (`sosfiltfilt`) | `processing/emg/filters.py` | 20–300 Hz propuesto (ver decisión sobre 20 Hz) |
 | 3 | RMS en ventanas | `filters.py` | 500 ms, 50 % de traslape |
 | 4 | Envolvente (pasa-bajas) | `filters.py` | 3 Hz |
-| 5 | Segmentación de repeticiones | `segmentation.py` | ángulo > metrónomo > picos del EMG |
+| 5 | Segmentación de repeticiones | `segmentation.py` | picos del EMG (por defecto) o metrónomo, dentro de cada SERIE\_k |
 | 6 | División en 3 fases por repetición | `segmentation.py` | 0–33 / 33–67 / 67–100 % (propuesta) |
 | 7 | RMS máximo y medio por fase; MDF | `features.py` | MDF con Welch en 20–300 Hz |
 | 8 | Referencia de normalización | `normalization.py` | `mean_valid_peaks` (por defecto) o `max_rms` |
@@ -500,54 +495,37 @@ python -m emgthermo.realtime.live_plot --port 5105
 
 **Normalización.** `mean_valid_peaks`: la referencia de cada músculo es el promedio de los picos de RMS de las repeticiones válidas; es el criterio indicado por el equipo. `max_rms`: el máximo de todas las ventanas de la sesión, como dice el texto del protocolo. Ambos usan las mismas ventanas, así que se pueden comparar. La máscara de repeticiones válidas depende del criterio de exclusión (pendiente; ver fases 0 y sección 17).
 
-### 10.2 Video y ángulo de rodilla
+### 10.2 Video, ángulo de rodilla y sincronía (retirados)
 
-**Grabación** (`docs/guia_grabacion_video.md`). Celular a 120 fps, fijo en trípode, cámara perpendicular al plano sagital, a la altura de la cadera, a unos 2–3 m; fondo liso, ropa ajustada, cadera, rodilla y tobillo visibles todo el tiempo; buena luz para que el obturador sea rápido. Grabar un lado (el de los electrodos). Antes de la sesión verificar que el celular realmente exporte 120 fps (pendiente: modelo y formato, 21 de noviembre).
+El 25 nov se decidió no incluir el análisis de movimiento porque no fue posible grabar el video. Ya no se usan la segmentación por ángulo, la validación con goniómetro por video ni la sincronía por SYNC\_MOVE. El código de video (`tools/video_pose.py`, `processing/kinematics/`, `processing/sync/`) y sus pruebas se eliminaron del repositorio.
 
-**Detección.** `tools/video_pose.py` usa MediaPipe Tasks `PoseLandmarker` (la API antigua `mp.solutions` ya no existe en la versión 0.10.33). Toma cadera, rodilla y tobillo (derecha 24/26/28, izquierda 23/25/27), calcula el ángulo en **píxeles** (no en coordenadas normalizadas, que distorsionan por la relación de aspecto), define flexión = 180° − ángulo interno, procesa 1 de cada 2 cuadros y guarda el CSV de ángulo y un video de depuración.
-
-```
-python -m emgthermo.tools.video_pose video.mp4 --side right --fps 120 --out angulo.csv --debug-video debug.mp4
-```
-
-Si falla la descarga del modelo, bajar `pose_landmarker_full.task` desde la documentación oficial de MediaPipe y pasarlo con la opción del modelo (ver `--help`).
-
-**Validación del ángulo con goniómetro.** Con la persona quieta en 0°, 45° y 90° de flexión (medidos con goniómetro), grabar 5 s en cada posición y comparar. Criterio propuesto: error ≤ 5°. Es un ángulo 2D: si la cámara no es perpendicular, el error aumenta; se declara como limitación.
-
-**Archivos.** `processing/kinematics/knee_angle.py` (cálculo, suavizado, velocidad angular), `angle_io.py` (lectura y escritura del CSV de ángulo y su `.quality.json`), `tools/video_pose.py`.
-
-### 10.3 Sincronía video–EMG
-
-Al inicio de la grabación, la persona hace **3 flexo-extensiones rápidas de rodilla**, marcadas con `SYNC_MOVE_START` y `SYNC_MOVE_END`. `processing/sync/align.py` correlaciona (correlación cruzada normalizada) la envolvente del EMG con la velocidad angular del video en ese tramo y calcula el desfase. Si el resultado no es confiable, se puede dar a mano con `--angle-offset-s`. No hace falta hardware extra ni pulso eléctrico.
+**Etapas repetidas.** Con tres series y varios descansos, `stage_windows()` empareja cada `_START` con el siguiente `_END`; si una etapa se repite, la primera conserva su nombre y las demás se llaman `PAUSA#2`, `PAUSA#3`… Todas las etapas cuyo nombre empieza con `SERIE` se segmentan como series.
 
 ### 10.4 Ejecución y salidas
 
 ```
-python analysis/run_emg_pipeline.py --session data/S01_<fecha> --angle-csv angulo.csv [--method max_rms] [--angle-offset-s X]
+python analysis/run_emg_pipeline.py --session data/S01_<fecha> [--method max_rms] [--segmentation emg_peaks|metronome]
 ```
 
-Salidas en `data/<sesión>/processed/`: `qc_report.json`, `features_phase.csv`, `onsets.csv`, `reference.json`, `summary_stages.csv`, `stats_by_phase.csv`, `timeline.png` y `boxplot_phases.png` (columnas en la sección 14). Sin `--angle-csv`, las repeticiones se segmentan con el metrónomo o con picos del EMG, y el resultado se marca como de menor confianza.
+Salidas en `data/<sesión>/processed/`: `qc_report.json`, `features_phase.csv`, `onsets.csv`, `reference.json`, `summary_stages.csv`, `stats_by_phase.csv`, `timeline.png` y `boxplot_phases.png` (columnas en la sección 14). Las repeticiones se segmentan con los picos de la envolvente EMG; la separación mínima entre picos es 0.6 × `rep_duration_s` del protocolo.
 
 **Interpretación contra la hipótesis.** VL: RMS normalizado mayor en la fase de pico que en las fases inicial y de recuperación y que en reposo. BF: menor que VL en la misma fase (coactivación). Post-ejercicio: el RMS vuelve hacia el valor de reposo. Con 1–2 sujetos el análisis es **descriptivo**; no se hacen pruebas de hipótesis con pretensión inferencial.
 
-**Sin aprendizaje automático.** La clasificación de fases se hace por umbrales sobre el ángulo; con tan pocos datos un modelo no se justifica.
+**Sin aprendizaje automático.** Las fases se definen como fracciones fijas de cada repetición; con tan pocos datos un modelo no se justifica.
 
 **Criterios de aceptación**
 
 | # | Criterio |
 | --- | --- |
-| 1 | `video_pose` produce un CSV de ángulo con visibilidad alta (`vis_min`) y sin saltos en un video real |
-| 2 | Error del ángulo ≤ 5° frente al goniómetro en 0°, 45° y 90° |
-| 3 | El desfase por SYNC\_MOVE es estable (misma respuesta en dos intentos) |
-| 4 | El pipeline corre de principio a fin sobre la sesión real y genera todas las salidas |
-| 5 | Se detectan las 20 repeticiones esperadas (2 × 10) |
-| 6 | Las gráficas se entienden y los valores son fisiológicamente razonables |
+| 1 | El pipeline corre de principio a fin sobre la sesión real y genera todas las salidas |
+| 2 | Se detectan las 60 repeticiones esperadas (3 × 20), revisadas en `timeline.png` |
+| 3 | Las gráficas se entienden y los valores son fisiológicamente razonables |
 
-**Entregable.** Carpeta `processed/` de la sesión piloto, con la verificación del ángulo.
+**Entregable.** Carpeta `processed/` de la sesión piloto.
 
 ## 11. Fase 5: termografía (24–27 de noviembre)
 
-**Objetivo.** Medir la temperatura de la piel del muslo antes, durante y después del ejercicio con la cámara Fotric H6 y compararla con el EMG. La cámara se maneja con su propio software; el lanzador solo registra la hora de cada captura. **Este módulo no está escrito todavía** y necesita una imagen y un CSV de muestra de la H6 para definir el formato real.
+**Objetivo.** Medir la temperatura de la piel del muslo antes, durante y después del ejercicio con la cámara FOTRIC TK6 (protocolo v2.0; antes Fotric H6) y compararla con el EMG. La cámara se maneja con su propio software; el lanzador solo registra la hora de cada captura. **Formato real (muestra del 19 nov):** AnalyzIR exporta la matriz completa en un CSV de 384 × 288 valores en °C, sin encabezado, con coma decimal *y* coma como separador (siempre un decimal, por lo que los pares se reconstruyen). El `IR_*.jpg` trae dos imágenes: la térmica con paleta (640 × 480, no radiométrica) y la foto visible, útil para ubicar las ROI. Los parámetros (ε, temperatura reflejada, ambiente, humedad, distancia) solo aparecen en el recuadro de la imagen y se pasan a mano a `thermal/index.csv`. Módulo: `processing/thermal/` (loader, roi, index) y `analysis/run_thermal_analysis.py`.
 
 **Condiciones de captura**
 
@@ -561,15 +539,19 @@ Salidas en `data/<sesión>/processed/`: `qc_report.json`, `features_phase.csv`, 
 
 | Momento | Cuándo | Evento |
 | --- | --- | --- |
-| T0 (pre) | Tras aclimatación, antes del ejercicio | `THERMAL_T0_PRE` |
-| T1 (pausa) | Entre la serie 1 y la serie 2 | `THERMAL_T1_PAUSA` |
-| T3 (post) | Al terminar la recuperación | `THERMAL_T3_POST` |
+| T1 | Antes del reposo inicial (antes de REST\_START) | `THERMAL_T1` |
+| T2 | Después del reposo inicial (después de REST\_END) | `THERMAL_T2` |
+| T3 | Antes de la CVM (antes de MVC\_START) | `THERMAL_T3` |
+| T4 | Después de la CVM (después de MVC\_END) | `THERMAL_T4` |
+| T5 | Antes de la serie 1 (antes de SERIE\_1\_START) | `THERMAL_T5` |
+| T6 | Después de la serie 3 (después de SERIE\_3\_END) | `THERMAL_T6` |
+| T7 | Al final del enfriamiento (después de RECOVERY\_END) | `THERMAL_T7` |
 
-Vistas: **ANT** (cara anterior del muslo, sobre el vasto lateral) y **POS** (cara posterior, sobre el bíceps femoral). Para evitar demoras, cada captura debe tardar menos de 30 s en cada momento.
+Vista: solo **ANT** (cara anterior de los muslos), siempre desde el mismo punto y a 1.43 m. Cada captura debe tomarse en pocos segundos para no retrasar la etapa siguiente.
 
-**Regiones de interés (ROI):** VL, BF, rodilla y una zona de control (por ejemplo, antebrazo o la otra pierna). Se definen en `config/thermal_rois.json` y se usan las mismas en todos los momentos. Resultado por ROI: temperatura media, máxima y desviación estándar; y el cambio ΔT respecto a T0.
+**Regiones de interés (ROI):** VL, BF, rodilla y una zona de control (por ejemplo, antebrazo o la otra pierna). Se definen en `config/thermal_rois.json` y se usan las mismas en todos los momentos. Resultado por ROI: temperatura media, máxima y desviación estándar; y el cambio ΔT respecto a T1.
 
-**Incertidumbre.** Se toman dos capturas consecutivas en reposo (antes de T0) para estimar la variación por repetición. El ΔT solo se interpreta si supera esa variación y la exactitud de la cámara.
+**Incertidumbre.** Se toman dos capturas consecutivas en reposo (antes de T1) para estimar la variación por repetición. El ΔT solo se interpreta si supera esa variación y la exactitud de la cámara.
 
 **Archivos por escribir**
 
@@ -582,7 +564,7 @@ Vistas: **ANT** (cara anterior del muslo, sobre el vasto lateral) y **POS** (car
 | `tests/test_thermal.py` | Pruebas con una matriz sintética |
 | `analysis/make_report.py` | Tablas y figuras finales (se usa en la Fase 7) |
 
-**Índice de capturas.** `data/<sesión>/thermal/index.csv` con columnas `file, moment, view, t_pc_s, emissivity, t_ambient_c, t_reflected_c, distance_m, humidity_pct`. El tiempo `t_pc_s` se toma de `events.csv`.
+**Índice de capturas.** `data/<sesión>/thermal/index.csv` con columnas `file, jpg, moment, view, t_pc_s, emissivity, t_ambient_c, t_reflected_c, distance_m, humidity_pct, note` (`moment`: BASELINE, T1 … T7). El script lo crea y conserva lo llenado a mano. El tiempo `t_pc_s` se toma de `events.csv`.
 
 **Alcance de la comparación con el EMG.** Con tres momentos y uno o dos sujetos, la relación con el EMG es **cualitativa**: se describe si el músculo con más activación también tuvo mayor cambio de temperatura. La temperatura de la piel no es la del músculo y responde con retraso; se declara en las limitaciones.
 
@@ -592,7 +574,7 @@ Vistas: **ANT** (cara anterior del muslo, sobre el vasto lateral) y **POS** (car
 
 | # | Criterio |
 | --- | --- |
-| 1 | Se tienen T0, T1 y T3 en ANT y POS, con metadatos completos |
+| 1 | Se tienen T1–T7 en la vista ANT, con metadatos completos |
 | 2 | El módulo lee la exportación real y las ROI quedan sobre el músculo correcto (verificado visualmente) |
 | 3 | Las pruebas pasan y el ΔT se calcula con su incertidumbre |
 | 4 | Hay una tabla y una figura de temperatura por momento |
@@ -636,10 +618,9 @@ Cada sesión vive en `data/<sujeto>_<fecha>/`. Los archivos crudos no se modific
 | --- | --- |
 | `emg_raw.csv` | `t_us, ch1, ch2, flags, seq`. Los valores son **sumas de 8 conversiones** (0–32760); `t_us` es el tiempo del nodo |
 | `frames.csv` | `seq, t_us, flags, n, t_recv_s` (una fila por trama recibida) |
-| `events.csv` | `t_pc_s, event, detail`. Eventos: PREP\_START, SYSTEM\_CONNECTED, ELECTRODES\_PLACED, ARM, ACTIVITY\_OBSERVED, THERMAL\_T0\_PRE, VIDEO\_START, CLOCK\_SYNC\_START, EMG\_START, SYNC\_PULSE\_START, SYNC\_MOVE\_START/END, REST\_START/END, SERIE\_k\_START/END, THERMAL\_T1\_PAUSA, PAUSA\_START/END, RECOVERY\_START/END, SYNC\_PULSE\_END, EMG\_STOP, THERMAL\_T3\_POST |
+| `events.csv` | `t_pc_s, event, detail`. Eventos: PREP\_START, SYSTEM\_CONNECTED, ELECTRODES\_PLACED, ARM, ACTIVITY\_OBSERVED, CLOCK\_SYNC\_START, EMG\_START, THERMAL\_T1, REST\_START/END, THERMAL\_T2, THERMAL\_T3, MVC\_START/END, THERMAL\_T4, PAUSA\_START/END (×3), THERMAL\_T5, SERIE\_1/2/3\_START/END, THERMAL\_T6, RECOVERY\_START/END, THERMAL\_T7, EMG\_STOP |
 | `session.json` | sujeto, `t0_pc_us`, `clock{offset_us, t_ref_dev_us, drift_ppm, rtt_us}`, `device_info`, `arm`, `stop_stats`, `recording{frames, expected_frames, bad_frames, samples, loss_pct}`, `protocol_version`, `analog`, `os_factor`, `fs_hz` |
-| `angulo.csv` | `time_s, knee_flexion_deg, knee_flexion_raw_deg, ang_vel_deg_s, vis_min`, coordenadas de cadera, rodilla y tobillo; más `angulo.quality.json` |
-| `thermal/index.csv` | `file, moment, view, t_pc_s, emissivity, t_ambient_c, t_reflected_c, distance_m, humidity_pct` (por escribir) |
+| `thermal/index.csv` | `file, jpg, moment, view, t_pc_s, emissivity, t_ambient_c, t_reflected_c, distance_m, humidity_pct, note` |
 
 **Resultados en `processed/`**
 
@@ -655,7 +636,7 @@ Cada sesión vive en `data/<sujeto>_<fecha>/`. Los archivos crudos no se modific
 
 ## 15. Día de medición (12 de noviembre en el protocolo; las sesiones reales se fijan en el calendario)
 
-**Roles.** Operador de PC (lanzador y eventos), responsable de video, responsable de termografía, y la persona voluntaria. Con dos integrantes, uno hace video y termografía y el otro la PC; ensayar antes.
+**Roles.** Operador de PC (lanzador y eventos), responsable de termografía, y la persona voluntaria. Con dos integrantes, uno hace la termografía y el otro la PC; ensayar antes.
 
 **Antes de empezar (checklist)**
 
@@ -664,22 +645,27 @@ Cada sesión vive en `data/<sujeto>_<fecha>/`. Los archivos crudos no se modific
 - Consentimiento firmado.
 - Piel preparada (limpia, rasurada si hace falta, alcohol) y electrodos según SENIAM (VL, BF; referencia en zona ósea).
 - Hotspot encendido, PC conectada, firewall abierto, IP del nodo anotada.
-- Celular en trípode, 120 fps, con espacio; cámara térmica cargada y con emisividad configurada.
+- Cámara térmica cargada y con emisividad configurada.
 - Metrónomo a 60 bpm; goniómetro para verificar los 90° de la sentadilla parcial.
 
 **Secuencia**
 
 1. PREP\_START. Conectar el sistema (SYSTEM\_CONNECTED), colocar electrodos (ELECTRODES\_PLACED), `ARM` y mirar el monitor en vivo; pedir una contracción breve para comprobar la señal (ACTIVITY\_OBSERVED).
-2. Aclimatación y captura térmica T0 (ANT y POS).
-3. Iniciar el video (VIDEO\_START), sincronía de reloj (CLOCK\_SYNC\_START) y EMG\_START.
-4. **Sincronía:** 3 flexo-extensiones rápidas de rodilla (SYNC\_MOVE\_START/END).
-5. Reposo de 60 s de pie e inmóvil (REST\_START/END); define la línea base.
-6. Serie 1: 10 sentadillas al ritmo del metrónomo (SERIE\_1\_START/END).
-7. Pausa: captura térmica T1 (PAUSA\_START/END).
-8. Serie 2: 10 sentadillas (SERIE\_2\_START/END).
-9. Recuperación en reposo (RECOVERY\_START/END).
-10. EMG\_STOP, fin del video y captura T3.
-11. Copiar la carpeta de la sesión, ejecutar el QC de inmediato; si es inaceptable, repetir antes de que la persona se vaya.
+2. Aclimatación de 10–15 min.
+3. Sincronía de reloj (CLOCK\_SYNC\_START) y EMG\_START (`go`).
+4. Captura **T1** (`t1`); reposo de 15 s de pie e inmóvil (`r` … `r`), que define la línea base; captura **T2** (`t2`).
+5. Captura **T3** (`t3`); MVC: contracción voluntaria máxima de 15 s (`m` … `m`); captura **T4** (`t4`).
+6. Descanso de 15 s (`p` … `p`) y captura **T5** (`t5`) justo antes de la serie 1.
+7. Serie 1: 20 sentadillas (`1` … `1`).
+8. Descanso de ~15 s (`p` … `p`).
+9. Serie 2: 20 sentadillas (`2` … `2`).
+10. Descanso de ~15 s (`p` … `p`).
+11. Serie 3: 20 sentadillas (`3` … `3`) y captura **T6** (`t6`).
+12. Enfriamiento de 15 s (`v` … `v`) y captura **T7** (`t7`). Luego EMG\_STOP (`q`).
+
+Cada pulsación `t1` … `t7` registra la hora de la captura en `events.csv`. Las series siguen el metrónomo a 60 bpm. Los descansos entre series se marcan siempre con `p` (no con `r`, que se reserva para el reposo inicial).
+
+13. Copiar la carpeta de la sesión, ejecutar el QC de inmediato; si es inaceptable, repetir antes de que la persona se vaya.
 
 **Después.** Respaldar los datos (dos copias) y anotar incidentes en las notas de la sesión.
 
@@ -690,8 +676,7 @@ Cada sesión vive en `data/<sujeto>_<fecha>/`. Los archivos crudos no se modific
 | El firmware no compila o el ADC continuo no llega a 32 kHz | Media / alto | Fase 2, 20–21 nov | Bajar a `OS_FACTOR=4`; corregir API según el error; último recurso, ADC por temporizador sin DMA |
 | Ruido del Wi-Fi o resolución del ADC insuficientes | Media / alto | Fase 1, go/no-go 22 nov | Grabar con Biopac u osciloscopio e importar con `import_external_csv.py`; el resto del pipeline no cambia |
 | Pérdida de paquetes UDP | Media / medio | `loss_pct` y huecos en QC | Hotspot dedicado y cercano; repetir la grabación |
-| MediaPipe falla con el video real (oclusión, ropa, luz) | Media / medio | Fase 4, 24 nov | Ajustar encuadre y ropa; segmentar con metrónomo o picos del EMG; último recurso, marcar el ángulo a mano con Kinovea |
-| El celular no graba a 120 fps estables | Baja / medio | 21 nov | Usar 60 fps (suficiente para sentadillas a 60 bpm) |
+| Sin video del movimiento (ocurrió el 25 nov) | — / medio | — | Segmentar con picos del EMG y revisar visualmente `timeline.png` |
 | Exportación térmica ilegible | Media / medio | Fase 5 | Usar AnalyzIR y capturar valores de ROI a mano |
 | Offset de electrodos satura el canal | Baja / alto | Fase 1, prueba 7 | Mejor preparación de piel; esperar a que se estabilice; revisar DRL |
 | Aparece ruido eléctrico de red | Media / medio | `LINE` y QC | Alejar cables de la fuente de red, trenzar cables, tierra de la persona |
@@ -719,12 +704,11 @@ Después de la sesión piloto (25 nov) **no se cambian métodos**.
 
 - **Pocos sujetos** (1–2, del equipo): resultados descriptivos, sin generalización ni inferencia.
 - **Filtro notch a 60 Hz:** quita energía del EMG cerca de 60 Hz y sesga la frecuencia mediana; la MDF se interpreta con cautela.
-- **Ángulo 2D por video:** depende de la perpendicularidad de la cámara y de la detección de puntos; error esperado de varios grados.
+- **Sin registro del movimiento:** las repeticiones y sus fases se definen a partir del propio EMG (picos de la envolvente y fracciones fijas), no del ángulo de rodilla; la relación con las fases del movimiento es aproximada.
 - **Normalización por picos de la propia sesión:** no es una contracción voluntaria máxima; los porcentajes son relativos a la sesión y no comparables entre personas.
 - **Temperatura de piel ≠ temperatura muscular;** responde con retraso y depende del ambiente.
 - **ADC interno de 12 bits (≈ 8 µV por cuenta):** limita la resolución en reposo y añade ruido de cuantización.
-- **Sincronía video–EMG por movimiento,** no por pulso eléctrico: precisión de decenas de milisegundos.
-- **Firmware y módulo de video** validados con poca evidencia real; se informa lo que se verificó.
+- **Firmware** validado con poca evidencia real; se informa lo que se verificó.
 
 ## 19. Insumos necesarios y siguiente paso inmediato
 
@@ -732,7 +716,6 @@ Después de la sesión piloto (25 nov) **no se cambian métodos**.
 
 - Errores de compilación del firmware (texto completo) y lo que imprime el monitor serie.
 - Archivos de ruido, barrido y ADC de la Fase 1 (CSV y capturas del osciloscopio).
-- Un video corto de sentadilla (10 s) y el `debug.mp4` generado.
 - Una imagen térmica de muestra y su CSV exportado, más si la H6 graba secuencias.
 - Respuestas a las decisiones de la sección 17.
 

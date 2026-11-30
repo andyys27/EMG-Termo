@@ -36,7 +36,9 @@ def load_recording(path: Path) -> dict:
     if path.is_dir():
         raw_p, frames_p, meta_p = path / "emg_raw.csv", path / "frames.csv", path / "session.json"
         events_p = path / "events.csv"
-        out = path / "processed" / "qc_report.json"
+        from ..core.layout import qc_report_path
+
+        out = qc_report_path(path)
     else:
         raw_p, frames_p, meta_p = path, path.with_name(path.stem + "_frames.csv"), path.with_suffix(".json")
         events_p = None

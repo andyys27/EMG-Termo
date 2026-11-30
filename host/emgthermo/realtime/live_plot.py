@@ -1,7 +1,8 @@
 """Monitor en vivo (solo verificación visual; no graba nada).
 
-Escucha las tramas UDP y dibuja los últimos segundos de cada canal en cuentas de 12 bits,
-con RMS, pérdida y banderas.
+Escucha las tramas UDP y dibuja cada canal en cuentas de 12 bits, con RMS, pérdida y banderas.
+Por defecto muestra una ventana en vivo con los últimos 5 s (cambiar con --window N); el eje Y
+se autoescala. Con --window 0 muestra la grabación completa desde el START.
 
   # Con el lanzador (copia de las tramas, sin afectar la grabación):
   python -m emgthermo.launcher.run_session --host <IP> --subject S01 --mirror-port 5105
@@ -27,12 +28,44 @@ class Stream:
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
         self.sock.bind(("", port))
         self.sock.setblocking(False)
-        self.fs, self.n = fs, int(window_s * fs)
-        self.buf = np.full((self.n, n_ch), np.nan)
+        self.fs, self.n_ch = fs, n_ch
+        self.full = window_s <= 0
+        self.n = 0 if self.full else int(window_s * fs)
         self.last_seq = None
         self.frames = self.lost = self.bad = 0
         self.flags_recent = 0
         self.os = 8
+        self.reset()
+
+    def reset(self) -> None:
+        """Vacía el búfer (al inicio y en cada nuevo START)."""
+        if self.full:
+            self._cap = int(self.fs * 60)
+            self.buf = np.empty((self._cap, self.n_ch))
+            self.count = 0
+        else:
+            self.buf = np.full((self.n, self.n_ch), np.nan)
+            self.count = 0
+
+    def data(self) -> np.ndarray:
+        """Muestras visibles: toda la grabación (modo completo) o la ventana deslizante."""
+        return self.buf[:self.count] if self.full else self.buf
+
+    def _append(self, x: np.ndarray) -> None:
+        if self.full:
+            need = self.count + len(x)
+            if need > self._cap:
+                self._cap = max(need, self._cap * 2)
+                nb = np.empty((self._cap, self.n_ch))
+                nb[:self.count] = self.buf[:self.count]
+                self.buf = nb
+            self.buf[self.count:need] = x
+            self.count = need
+        else:
+            x = x[-self.n:]
+            self.buf = np.roll(self.buf, -len(x), axis=0)
+            self.buf[-len(x):] = x
+            self.count = min(self.n, self.count + len(x))
 
     def poll(self) -> int:
         new = []
@@ -47,8 +80,12 @@ class Stream:
                 self.bad += 1
                 continue
             if self.last_seq is not None:
-                if fr.seq == 0 and self.last_seq > 0:  # Nuevo START
+                if fr.seq == 0 and self.last_seq > 0:  # Nuevo START: empezar la gráfica de cero
                     self.last_seq = None
+                    if new:
+                        self._append(np.vstack(new))
+                        new = []
+                    self.reset()
                 elif fr.seq > self.last_seq + 1:
                     self.lost += fr.seq - self.last_seq - 1
             self.last_seq = fr.seq if self.last_seq is None else max(self.last_seq, fr.seq)
@@ -57,10 +94,22 @@ class Stream:
             self.flags_recent = fr.flags
             new.append(fr.samples.astype(np.float64) / fr.os_factor)
         if new:
-            x = np.vstack(new)[-self.n:]
-            self.buf = np.roll(self.buf, -len(x), axis=0)
-            self.buf[-len(x):] = x
+            self._append(np.vstack(new))
         return len(new)
+
+
+def envelope(y: np.ndarray, fs: float, max_points: int) -> tuple[np.ndarray, np.ndarray]:
+    """Reduce la señal a ≤ max_points conservando mínimos y máximos (no se pierden picos)."""
+    n = len(y)
+    if n <= max_points:
+        return np.arange(n) / fs, y
+    step = int(np.ceil(n / (max_points / 2)))
+    m = n // step
+    blk = y[:m * step].reshape(m, step)
+    out = np.empty(2 * m)
+    out[0::2], out[1::2] = blk.min(axis=1), blk.max(axis=1)
+    t = np.repeat(np.arange(m) * step, 2) / fs
+    return t, out
 
 
 def main(argv=None) -> int:
@@ -69,7 +118,9 @@ def main(argv=None) -> int:
     ap.add_argument("--host", help="IP del nodo: el monitor hace START/STOP él mismo (sin grabar)")
     ap.add_argument("--tcp-port", type=int, default=5006)
     ap.add_argument("--fs", type=float, default=2000)
-    ap.add_argument("--window", type=float, default=5.0, help="segundos visibles")
+    ap.add_argument("--window", type=float, default=5.0,
+                    help="segundos visibles en vivo (0 = grabación completa desde el START)")
+    ap.add_argument("--max-points", type=int, default=4000, help="puntos dibujados por canal")
     ap.add_argument("--ac", action="store_true", help="restar la media (ver solo la parte alterna)")
     a = ap.parse_args(argv)
 
@@ -103,13 +154,12 @@ def main(argv=None) -> int:
     print(f"Escuchando UDP {a.port}. Cierra la ventana para salir.")
 
     n_ch = st.buf.shape[1]
-    t = np.arange(st.n) / a.fs - a.window
     fig, axes = plt.subplots(n_ch, 1, sharex=True, figsize=(11, 3 * n_ch), squeeze=False)
     names = ["ch1 (VL)", "ch2 (BF)"] + [f"ch{i + 1}" for i in range(2, n_ch)]
     lines, texts = [], []
     for c in range(n_ch):
         ax = axes[c, 0]
-        (ln,) = ax.plot(t, st.buf[:, c], lw=0.6)
+        (ln,) = ax.plot([], [], lw=0.6)
         lines.append(ln)
         texts.append(ax.text(0.01, 0.95, "", transform=ax.transAxes, va="top", family="monospace", fontsize=9))
         ax.set_ylabel(f"{names[c]}\ncuentas")
@@ -119,19 +169,30 @@ def main(argv=None) -> int:
 
     def update(_):
         st.poll()
+        data = st.data()
         for c in range(n_ch):
-            y = st.buf[:, c]
+            y = data[:, c]
             valid = y[~np.isnan(y)]
-            if a.ac and len(valid):
+            if not len(valid):
+                continue
+            if a.ac:
                 y = y - valid.mean()
-            lines[c].set_ydata(y)
-            if len(valid):
-                last = valid[-int(a.fs * 0.5):]
-                texts[c].set_text(f"media {valid.mean():7.1f}   RMS(0.5 s) {last.std():6.2f}   "
-                                  f"min {valid.min():.0f}  max {valid.max():.0f}")
-                lo, hi = np.nanmin(y), np.nanmax(y)
-                pad = max(5.0, 0.1 * (hi - lo))
-                axes[c, 0].set_ylim(lo - pad, hi + pad)
+            tt, yy = envelope(y, a.fs, a.max_points)
+            if not st.full:
+                tt = tt - len(y) / a.fs  # ventana deslizante: 0 = ahora
+            lines[c].set_data(tt, yy)
+            last = valid[-int(a.fs * 0.5):]
+            texts[c].set_text(f"media {valid.mean():7.1f}   RMS(0.5 s) {last.std():6.2f}   "
+                              f"min {valid.min():.0f}  max {valid.max():.0f}")
+            # Autoescala: Y cubre todo lo visible con un margen del 10 %
+            lo, hi = np.nanmin(yy), np.nanmax(yy)
+            pad = max(5.0, 0.1 * (hi - lo))
+            axes[c, 0].set_ylim(lo - pad, hi + pad)
+        # Autoescala X: toda la grabación, o la ventana fija
+        if st.full:
+            axes[0, 0].set_xlim(0, max(1.0, st.count / a.fs))
+        else:
+            axes[0, 0].set_xlim(-a.window, 0)
         fl = ", ".join(flag_names(st.flags_recent)) or "ninguna"
         status.set_text(f"tramas {st.frames}   perdidas {st.lost}   inválidas {st.bad}   banderas: {fl}")
         return [*lines, *texts, status]

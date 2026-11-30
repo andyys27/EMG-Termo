@@ -2,7 +2,7 @@
 # Valores marcados PENDIENTE / PROPUESTA deben confirmarse en la Fase 0 (fecha límite 24 nov).
 # Después de la sesión piloto (25 nov) estos parámetros se congelan.
 
-protocol_version: "BI2005-EMG-E4-2026-11-12+v5.1"
+protocol_version: "BI2005-EMG-E4-v2.0-2026-11-27"
 
 subjects:
   n_max: 2                     # PENDIENTE (decisión 9): 1 o 2 integrantes del equipo
@@ -15,27 +15,33 @@ muscles:
 exercise:
   type: partial_squat
   target_knee_flexion_deg: 90  # Verificada con goniómetro
-  series: 1
-  reps_per_series: 5           # 15 s o 5 repeticiones (lo que ocurra primero)
-  metronome_bpm: 60
-  beats_per_rep: 3             # PROPUESTA: 5 reps × 3 s = 15 s
-  rep_duration_s: 3.0          # Derivado de beats_per_rep / bpm
+  series: 3
+  reps_per_series: 20
+  metronome_bpm: 60            # Protocolo v2.0
+  beats_per_rep: null
+  rep_duration_s: 2.0          # Estimado: 20 reps en 24–42 s (sesión del 25 nov). Solo fija la
+                               # separación mínima entre picos de EMG (0.6 × este valor)
 
-# Secuencia del protocolo (cambio posterior al plan v5.1). Cada etapa se marca
-# en events.csv con <EVENT>_START / <EVENT>_END.
+# Secuencia del protocolo (como se realizó el 25 nov). Cada etapa se marca en events.csv con
+# <EVENT>_START / <EVENT>_END. Las etapas que se repiten (PAUSA) se analizan como PAUSA, PAUSA#2…
+# Las duraciones de las series son orientativas: cada serie termina al completar las 20 reps.
 stages:
-  - { name: reposo,       event: REST,     duration_s: 15 }  # De pie, sin movimiento; línea base
+  - { name: reposo,       event: REST,     duration_s: 15 }  # De pie, sin movimiento; línea base. T0 aquí
   - { name: mvc,          event: MVC,      duration_s: 15 }  # Contracción voluntaria máxima
   - { name: descanso,     event: PAUSA,    duration_s: 15 }
-  - { name: sentadilla,   event: SERIE_1,  duration_s: 15, max_reps: 5 }
-  - { name: enfriamiento, event: RECOVERY, duration_s: 15 }
+  - { name: sentadilla_1, event: SERIE_1,  duration_s: 35, max_reps: 20 }
+  - { name: descanso_2,   event: PAUSA,    duration_s: 15 }
+  - { name: sentadilla_2, event: SERIE_2,  duration_s: 35, max_reps: 20 }
+  - { name: descanso_3,   event: PAUSA,    duration_s: 15 }
+  - { name: sentadilla_3, event: SERIE_3,  duration_s: 35, max_reps: 20 }
+  - { name: enfriamiento, event: RECOVERY, duration_s: 15 }  # Protocolo v2.0: 15 s; en S01 duró ~47 s
 
 timing:
-  total_recording_s: 75        # Suma de las etapas (sin sincronía ni capturas térmicas)
+  total_recording_s: 210       # Aproximado: suma de las etapas
 
+# Sin video: no hay análisis de movimiento ni sincronía video–EMG.
 sync:
-  method: sync_move            # 3 flexo-extensiones rápidas de rodilla
-  n_movements: 3
+  method: none
   use_sync_pulse: false        # Decisión 10: desactivado (USE_SYNC_PULSE=0)
 
 phases:                        # PROPUESTA (decisión 2): fracción de la repetición
@@ -43,7 +49,7 @@ phases:                        # PROPUESTA (decisión 2): fracción de la repeti
   - { name: pico,          start: 0.33, end: 0.67 }
   - { name: recuperacion,  start: 0.67, end: 1.00 }
 
-segmentation_priority: [angle, metronome, emg_peaks]
+segmentation_priority: [emg_peaks, metronome]   # Sin video no hay segmentación por ángulo
 
 processing:
   bandpass_hz: [20, 300]       # PROPUESTA (decisión 7)
@@ -64,7 +70,7 @@ onset:                         # PROPUESTA (decisiones 4 y 6)
   reference: rep_start         # Latencia desde el inicio del movimiento de cada repetición
 
 normalization:                 # PENDIENTE (decisión 1)
-  method: mean_valid_peaks     # mean_valid_peaks | max_rms | mvc; se guardan todas en reference.json
+  method: mvc                  # Protocolo v2.0: %CVM. Opciones: mean_valid_peaks | max_rms | mvc; se guardan todas en reference.json
   mvc:
     stage: mvc
     reference: max_rms         # RMS máximo (ventana de 500 ms) dentro de la etapa MVC
@@ -73,23 +79,28 @@ normalization:                 # PENDIENTE (decisión 1)
 exclusion:                     # PROPUESTA (decisión 3): repetición inválida si…
   saturation: true             # Hay muestras saturadas
   max_gap_ms: 20               # Hay un hueco mayor
-  max_flexion_dev_deg: 15      # Flexión máxima a más de 15° de 90°
   max_duration_dev_frac: 0.30  # Duración a más de 30 % de la mediana
 
 thermal:
-  # Tres momentos principales: antes, durante y después de la secuencia de etapas.
+  # Protocolo v2.0: 7 capturas de la vista anterior, antes y después de cada etapa, a 1.43 m.
+  camera: FOTRIC TK6
+  distance_m: 1.43
   moments:
-    - { name: T0_PRE,    event: THERMAL_T0_PRE,    when: antes de REST_START }
-    - { name: T1_DURING, event: THERMAL_T1_DURING, when: durante la secuencia }   # PENDIENTE: etapa exacta
-    - { name: T2_POST,   event: THERMAL_T2_POST,   when: después de RECOVERY_END }
+    - { name: T1, event: THERMAL_T1, when: antes del reposo inicial }
+    - { name: T2, event: THERMAL_T2, when: después del reposo inicial }
+    - { name: T3, event: THERMAL_T3, when: antes de la CVM }
+    - { name: T4, event: THERMAL_T4, when: después de la CVM }
+    - { name: T5, event: THERMAL_T5, when: antes de la serie 1 }
+    - { name: T6, event: THERMAL_T6, when: después de la serie 3 }
+    - { name: T7, event: THERMAL_T7, when: al final del enfriamiento }
   # Muestras intermedias: PENDIENTE confirmar si la H6 graba en continuo.
   acquisition_mode: snapshots  # snapshots | continuous
   continuous:
     enabled: false             # true si la H6 graba secuencia radiométrica
     frame_rate_hz: null        # PENDIENTE: según la H6
-    stage_stats: true          # Con video: estadísticos por ROI en cada etapa de `stages`
+    stage_stats: true          # Con secuencia térmica: estadísticos por ROI en cada etapa de `stages`
   intermediate_snapshots: []   # Solo modo snapshots: lista de { stage, offset_s } si se toman capturas extra
-  views: [ANT, POS]
+  views: [ANT]                 # Protocolo v2.0: solo vista anterior
   acclimatization_min: [10, 15]
   baseline_repeat_captures: 2  # Dos capturas en reposo antes de T0 (incertidumbre)
   max_capture_s: 30

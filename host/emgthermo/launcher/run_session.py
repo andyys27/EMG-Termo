@@ -24,14 +24,22 @@ REPO = Path(__file__).resolve().parents[3]
 
 # Eventos de inicio/fin: cada pulsación alterna _START / _END
 TOGGLES = {
-    "s": "SYNC_MOVE", "r": "REST", "m": "MVC", "1": "SERIE_1", "2": "SERIE_2",
-    "p": "PAUSA", "v": "RECOVERY",
+    "r": "REST", "m": "MVC", "p": "PAUSA", "1": "SERIE_1", "2": "SERIE_2", "3": "SERIE_3",
+    "v": "RECOVERY",
 }
 # Eventos puntuales
 SINGLES = {
-    "e": "ELECTRODES_PLACED", "a": "ACTIVITY_OBSERVED", "vid": "VIDEO_START",
+    "e": "ELECTRODES_PLACED", "a": "ACTIVITY_OBSERVED",
 }
-THERMAL = {"t0": "THERMAL_T0_PRE", "t1": "THERMAL_T1_PAUSA", "t3": "THERMAL_T3_POST"}
+# Protocolo v2.0: 7 termogramas de la vista anterior (t1 … t7)
+THERMAL = {f"t{k}": f"THERMAL_T{k}" for k in range(1, 8)}
+# Modo automático: termograma antes (_START) o después (_END) de cada etapa
+THERMAL_AUTO = {
+    ("REST", "before"): "THERMAL_T1", ("REST", "after"): "THERMAL_T2",
+    ("MVC", "before"): "THERMAL_T3", ("MVC", "after"): "THERMAL_T4",
+    ("SERIE_1", "before"): "THERMAL_T5", ("SERIE_3", "after"): "THERMAL_T6",
+    ("RECOVERY", "after"): "THERMAL_T7",
+}
 
 HELP = """
 Comandos (escribir y Enter):
@@ -49,7 +57,8 @@ Comandos (escribir y Enter):
 
 def load_stages(path: Path) -> list[tuple[str, float]]:
     """(evento, duración_s) de config/protocol_squat.yaml; valores por defecto si no se puede leer."""
-    default = [("REST", 15), ("MVC", 15), ("PAUSA", 15), ("SERIE_1", 15), ("RECOVERY", 15)]
+    default = [("REST", 15), ("MVC", 15), ("PAUSA", 15), ("SERIE_1", 35), ("PAUSA", 15), ("SERIE_2", 35),
+               ("PAUSA", 15), ("SERIE_3", 35), ("RECOVERY", 15)]
     try:
         import yaml
 
@@ -174,24 +183,19 @@ class Operator:
         scale = self.args.time_scale
         stages = load_stages(Path(self.args.protocol))
         wait = lambda s: time.sleep(s * scale)  # noqa: E731
+        thermal = not self.args.no_thermal
         self.session.event("ELECTRODES_PLACED", "auto")
         self.arm()
-        if not self.args.no_thermal:
-            self.session.event("THERMAL_T0_PRE", "auto")
-        self.session.event("VIDEO_START", "auto")
         self.go()
-        self.toggle("SYNC_MOVE")
-        wait(3)
-        self.toggle("SYNC_MOVE")
         for name, dur in stages:
+            if thermal and (name, "before") in THERMAL_AUTO:
+                self.session.event(THERMAL_AUTO[(name, "before")], "auto")
             self.toggle(name)
-            if name == "PAUSA" and not self.args.no_thermal:
-                self.session.event("THERMAL_T1_PAUSA", "auto")
             wait(dur)
             self.toggle(name)
+            if thermal and (name, "after") in THERMAL_AUTO:
+                self.session.event(THERMAL_AUTO[(name, "after")], "auto")
         self.stop()
-        if not self.args.no_thermal:
-            self.session.event("THERMAL_T3_POST", "auto")
 
 
 def main(argv=None) -> int:
