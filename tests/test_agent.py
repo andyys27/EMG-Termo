@@ -1,0 +1,76 @@
+"""Agente local: autenticación, CORS y una captura completa contra el nodo simulado."""
+import time
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+fastapi = pytest.importorskip("fastapi")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from emgthermo.agent.server import create_app  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[1]
+TOKEN = "token-de-prueba-0123456789"
+ORIGIN = "https://emg-termo.vercel.app"
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app(REPO, tmp_path, TOKEN, ["http://localhost:5173", ORIGIN])
+    with TestClient(app) as c:
+        c.headers["X-Agent-Token"] = TOKEN
+        yield c, tmp_path, app
+
+
+def test_auth_and_cors(client):
+    c, _, _ = client
+    assert c.get("/api/health").status_code == 200
+    assert c.get("/api/status", headers={"X-Agent-Token": "otro"}).status_code == 401
+    pre = {"Origin": ORIGIN, "Access-Control-Request-Method": "POST",
+           "Access-Control-Request-Headers": "x-agent-token", "Access-Control-Request-Private-Network": "true"}
+    r = c.options("/api/start", headers=pre)
+    assert r.status_code == 200 and r.headers["access-control-allow-origin"] == ORIGIN
+    assert r.headers["access-control-allow-private-network"] == "true"
+    r = c.options("/api/start", headers={**pre, "Origin": "https://pagina-ajena.example"})
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_capture_with_simulator(client):
+    c, data, app = client
+    r = c.post("/api/connect", json={"subject": "S99", "sim": True})
+    assert r.status_code == 200, r.text
+    assert c.post("/api/arm").status_code == 200
+    assert c.post("/api/start").status_code == 200
+    st = c.get("/api/status").json()
+    assert st["phase"] == "recording"
+    c.post("/api/event", json={"name": "THERMAL_T1"})
+    assert c.post("/api/toggle", json={"stage": "REST"}).json()["open"].get("REST") is not None
+    time.sleep(1.2)
+    tap = app.state.ctl.live
+    n, frames = tap.since(0)
+    assert n > 50 and len(frames[0]["min"]) == 2
+    c.post("/api/toggle", json={"stage": "MVC"})  # cierra REST y abre MVC
+    assert c.post("/api/event", json={"name": "RM -rf"}).status_code == 400
+    fin = c.post("/api/finish").json()
+    assert fin["phase"] == "idle" and fin["finished"]["recorded"]
+    folder = data / fin["finished"]["session"]
+    ev = pd.read_csv(folder / "events.csv")["event"].tolist()
+    for e in ("EMG_START", "THERMAL_T1", "REST_START", "REST_END", "MVC_START", "MVC_END", "EMG_STOP"):
+        assert e in ev, e
+    assert len(pd.read_csv(folder / "emg_raw.csv")) > 1000
+    assert (folder / "session.json").exists()
+    sessions = c.get("/api/sessions").json()
+    assert sessions[0]["name"] == folder.name
+
+
+def test_thermal_upload_validation(client):
+    c, data, _ = client
+    folder = data / "S98_20260101_000000"
+    (folder / "thermal" / "raw").mkdir(parents=True)
+    (folder / "emg_raw.csv").write_text("t_us,ch1,ch2,flags,seq\n")
+    bad = c.post(f"/api/sessions/{folder.name}/thermal", files={"files": ("x.exe", b"MZ")})
+    assert bad.status_code == 400
+    ok = c.post(f"/api/sessions/{folder.name}/thermal", files={"files": ("nota.txt", b"hola")})
+    assert ok.status_code == 200 and ok.json()["saved"] == ["nota.txt"]
+    assert c.get("/api/sessions/../etc/thermal").status_code == 404
