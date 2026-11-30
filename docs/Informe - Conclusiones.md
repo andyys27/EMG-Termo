@@ -19,8 +19,8 @@ El sistema de dos canales diseñado por el equipo permitió identificar en el ti
 
 5. **Termografía.**
    - Se obtuvieron los 7 termogramas y se alinearon entre sí.
-   - La piel sobre el VL no se calentó después de las sentadillas: se enfrió 0.30 °C en T6 y 0.55 °C en T7, igual que el muslo de control.
-   - No se encontró relación entre el cambio de temperatura y la activación EMG.
+   - La piel sobre el VL no se calentó después de las sentadillas: se enfrió 0.29 °C en T6 y 0.58 °C en T7, más del doble que el muslo de control (0.13 y 0.23 °C).
+   - No se encontró una relación clara por etapa entre el cambio de temperatura y la activación EMG.
    - Con un ejercicio tan corto, la termografía de la vista anterior no reflejó la activación del VL.
 
 **Para las siguientes etapas:**

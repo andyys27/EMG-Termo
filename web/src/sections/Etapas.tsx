@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Session } from "../types";
-import { AXIS, Card, GRID, Legend, MUSCLE_COLOR, MUSCLE_NAME, Segmented, TableView, Tip, fmt } from "../components/ui";
+import { AXIS, Card, GRID, Legend, Segmented, TableView, Tip, fmt, muscleNames, muscleColors } from "../components/ui";
 
 type Unit = "pct" | "mv";
 
 export default function Etapas({ s }: { s: Session }) {
+  const MUSCLE_NAME = muscleNames(s);
+  const MUSCLE_COLOR = muscleColors(s);
   const [unit, setUnit] = useState<Unit>("pct");
   const rows = s.stages.map((st) => ({ name: st.label, ...Object.fromEntries(s.muscles.flatMap((m) => [
     [`${m}_pct`, st.muscles[m].pct], [`${m}_mv`, st.muscles[m].rms_mv]])) }));

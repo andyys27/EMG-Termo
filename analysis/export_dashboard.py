@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "host"))
@@ -30,6 +31,26 @@ STAGE_LABELS = {"REST": "Reposo", "MVC": "CVM", "PAUSA": "Descanso", "SERIE_1": 
 MOMENT_WHEN = {"T1": "Antes del reposo", "T2": "Después del reposo", "T3": "Antes de la CVM",
                "T4": "Después de la CVM", "T5": "Antes de la serie 1", "T6": "Después de la serie 3",
                "T7": "Final del enfriamiento"}
+
+
+# Nombres para mostrar; un músculo que no esté aquí se muestra con su código
+MUSCLE_NAMES = {"VL": "Vasto lateral", "VM": "Vasto medial", "RF": "Recto femoral", "BF": "Bíceps femoral",
+                "ST": "Semitendinoso", "GM": "Glúteo mayor", "GMED": "Glúteo medio", "TA": "Tibial anterior",
+                "GL": "Gastrocnemio lateral", "GAS": "Gastrocnemio", "SOL": "Sóleo", "BB": "Bíceps braquial",
+                "TB": "Tríceps braquial", "DA": "Deltoides anterior", "TRAP": "Trapecio", "ES": "Erector espinal"}
+EXERCISES = {"partial_squat": "sentadilla parcial", "squat": "sentadilla", "lunge": "zancada", "jump": "salto",
+             "gait": "marcha", "cycling": "pedaleo", "knee_extension": "extensión de rodilla"}
+VIEWS = {"ANT": "vista anterior", "POS": "vista posterior", "LAT": "vista lateral"}
+
+
+def stage_role(stage: str, template: dict | None) -> str:
+    """Rol de la etapa: de la plantilla con que se capturó o, sin plantilla, por el nombre (protocolo v2.0)."""
+    base = stage.split("#")[0]
+    if template:
+        for st in template.get("stages", []):
+            if st["event"] == base:
+                return st.get("role", "other")
+    return {"REST": "rest", "MVC": "mvc", "PAUSA": "pause", "RECOVERY": "recovery"}.get(base, "task" if base.startswith("SERIE") else "other")
 
 
 def r(x, nd=4):
@@ -103,6 +124,9 @@ def export(session: Path) -> dict:
     refs = json.loads((emg / "reference.json").read_text())
     man = json.loads((P / "reproducibilidad.json").read_text()) if (P / "reproducibilidad.json").exists() else {}
     sess_meta = json.loads((session / "session.json").read_text())
+    proto_cfg = yaml.safe_load((REPO / "config" / "protocol_squat.yaml").read_text()) or {}
+    caps_p = P / "thermal" / "tablas" / "capturas.csv"
+    thermal_view = str(pd.read_csv(caps_p)["view"].mode().iloc[0]) if caps_p.exists() else None
     st = pd.read_csv(emg / "tablas" / "summary_stages.csv")
     reps = pd.read_csv(emg / "tablas" / "reps.csv")
     feat = pd.read_csv(emg / "tablas" / "features_phase.csv")
@@ -123,7 +147,7 @@ def export(session: Path) -> dict:
     stages = []
     for s, g in st.groupby("stage", sort=False):
         g = g.set_index("muscle")
-        stages.append({"id": s, "label": stage_label(s), "t0": r(g["t_start_s"].iloc[0], 2),
+        stages.append({"id": s, "label": stage_label(s), "role": stage_role(s, sess_meta.get("protocol_template")), "t0": r(g["t_start_s"].iloc[0], 2),
                        "t1": r(g["t_end_s"].iloc[0], 2),
                        "muscles": {m: {"rms_mv": r(g.loc[m, "rms_mean_mv"]), "rms_max_mv": r(g.loc[m, "rms_max_mv"]),
                                        "pct": r(g.loc[m, "rms_mean_pct"], 2), "mdf_hz": r(g.loc[m, "mdf_hz"], 1)}
@@ -194,6 +218,12 @@ def export(session: Path) -> dict:
         "protocol_version": meta.get("protocol_version"),
         "generated": man.get("generated"),
         "commit": (man.get("git", {}).get("commit") or "")[:7],
+        "study": {
+            "exercise": EXERCISES.get(cfg_ex := str((proto_cfg.get("exercise") or {}).get("type", "")), cfg_ex.replace("_", " ") or "ejercicio"),
+            "muscle_names": {m: MUSCLE_NAMES.get(m, m) for m in muscles},
+            "thermal_view": VIEWS.get(thermal_view, thermal_view.lower()) if thermal_view else None,
+            "template": (sess_meta.get("protocol_template") or {}).get("name"),
+        },
         "participant": pmeta["participant"],
         "conditions": pmeta["conditions"],
         "notice": notices(session, ev, bool(qc.get("scale_measured"))),

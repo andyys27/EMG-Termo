@@ -10,32 +10,42 @@ import Limitaciones from "./sections/Limitaciones";
 import { Hero, Question } from "./sections/Story";
 import Captura from "./capture/Captura";
 import Analizar from "./thermo/Analizar";
-import { answers, result } from "./answers";
+import { answers, questions, result } from "./answers";
 
 const PAGES = [
   { id: "inicio", label: "Inicio" },
-  { id: "emg", label: "Actividad muscular" },
-  { id: "termografia", label: "Temperatura" },
-  { id: "metodo", label: "Método y límites" },
+  { id: "resultados", label: "Resultados" },
   { id: "analizar", label: "Analizar" },
   { id: "captura", label: "Captura" },
 ] as const;
 type PageId = (typeof PAGES)[number]["id"];
-/** Páginas que no dependen de la sesión publicada (S01…). */
+/** Páginas que no dependen de la sesión publicada. */
 const TOOLS: PageId[] = ["analizar", "captura"];
+/** Enlaces anteriores (#/emg, #/termografia, #/metodo) llevan a su sección dentro de Resultados. */
+const OLD: Record<string, string> = { emg: "musculo", termografia: "temperatura", metodo: "metodo" };
 
-const readHash = (): PageId => {
-  const id = location.hash.replace(/^#\/?/, "") as PageId;
-  return PAGES.some((p) => p.id === id) ? id : "inicio";
+const readHash = (): { page: PageId; section?: string } => {
+  const id = location.hash.replace(/^#\/?/, "");
+  if (OLD[id]) return { page: "resultados", section: OLD[id] };
+  return { page: PAGES.some((p) => p.id === id) ? (id as PageId) : "inicio" };
 };
 
-function PageNav({ page }: { page: PageId }) {
-  const i = PAGES.findIndex((p) => p.id === page);
-  const prev = PAGES[i - 1], next = PAGES[i + 1];
+const SECTIONS = [{ id: "musculo", label: "Actividad muscular" }, { id: "temperatura", label: "Temperatura" }, { id: "metodo", label: "Método y límites" }];
+
+/** Índice de la página de resultados: sigue al desplazamiento y lleva a cada sección. */
+function SectionNav() {
+  const [cur, setCur] = useState(SECTIONS[0].id);
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setCur(e.target.id); }, { rootMargin: "-30% 0px -60% 0px" });
+    SECTIONS.forEach((x) => { const el = document.getElementById(x.id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
   return (
-    <nav className="page-nav" aria-label="Páginas anterior y siguiente">
-      {prev ? <a href={`#/${prev.id}`} className="pn prev"><span className="label">Anterior</span>{prev.label}</a> : <span />}
-      {next && !TOOLS.includes(next.id) ? <a href={`#/${next.id}`} className="pn next"><span className="label">Siguiente</span>{next.label}</a> : <span />}
+    <nav className="section-nav" aria-label="Secciones de resultados">
+      {SECTIONS.map((x) => (
+        <button key={x.id} aria-current={cur === x.id ? "true" : undefined}
+          onClick={() => document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{x.label}</button>
+      ))}
     </nav>
   );
 }
@@ -51,17 +61,22 @@ function PageIntro({ eyebrow, title, lead }: { eyebrow: string; title: ReactNode
 }
 
 export default function App() {
-  const [page, setPage] = useState<PageId>(readHash);
+  const [{ page, section }, setRoute] = useState(readHash);
   const [index, setIndex] = useState<{ subject: string; date: string; file: string }[]>([]);
   const [subject, setSubject] = useState<string>("");
   const [data, setData] = useState<Session | null>(null);
   const [error, setError] = useState<string>("");
 
   useEffect(() => {
-    const on = () => { setPage(readHash()); window.scrollTo({ top: 0 }); };
+    const on = () => { const r = readHash(); setRoute(r); if (!r.section) window.scrollTo({ top: 0 }); };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+  useEffect(() => { // Enlace antiguo a una sección: ir a ella cuando ya esté dibujada
+    if (!section || !data) return;
+    const t = setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 50);
+    return () => clearTimeout(t);
+  }, [section, data]);
 
   useEffect(() => {
     fetch("/data/index.json").then((r) => r.json()).then((idx) => {
@@ -84,6 +99,11 @@ export default function App() {
 
   const d = data;
   const ans = d ? answers(d) : null;
+  const Q = d ? questions(d) : {};
+  const emgIds = ["vl_pico", "bf_menor", "fatiga_vl", "reposo_vl"].filter((id) => d?.hypotheses.some((h) => h.id === id));
+  const q = (id: string, k: number) => d && ans && (
+    <Question key={id} n={k} q={Q[id] ?? d.hypotheses.find((h) => h.id === id)?.text} result={result(d, id)} answer={(ans as Record<string, string>)[id] ?? d.hypotheses.find((h) => h.id === id)?.data} />
+  );
   return (
     <div className="app">
       <header className="top">
@@ -109,44 +129,47 @@ export default function App() {
             <main key={page}>
               {page === "inicio" && (
                 <>
+                  <section className="platform">
+                    <p className="label">Plataforma</p>
+                    <h2>Electromiografía y termografía, <em className="hl">del registro al análisis</em></h2>
+                    <p className="lead">Registra EMG con el nodo inalámbrico, suma termogramas de la misma sesión y analiza ambos sin seguir un protocolo fijo. También funciona con archivos de otros equipos y cámaras.</p>
+                    <div className="cards-3 tight">
+                      <a className="nav-card" href="#/analizar"><span className="label">Sin instalar nada</span><strong>Analizar</strong><span className="muted">Sube EMG de cualquier equipo, termogramas de cualquier cámara o ambos y obtén métricas, gráficas y CSV.</span></a>
+                      <a className="nav-card" href="#/captura"><span className="label">Con el agente local</span><strong>Captura</strong><span className="muted">Conecta el circuito, mira la señal en vivo, graba siguiendo una plantilla de protocolo o en modo libre.</span></a>
+                      <a className="nav-card" href="#/resultados"><span className="label">Sesión {d.subject}</span><strong>Resultados</strong><span className="muted">El análisis completo de la sesión publicada: activación por fase, fatiga, temperatura y método.</span></a>
+                    </div>
+                  </section>
                   <Hero s={d} />
                   <Resumen s={d} />
-                  <div className="cards-3">
-                    <a className="nav-card" href="#/emg"><span className="label">01–04</span><strong>Actividad muscular</strong><span className="muted">Fases de la sentadilla, co-contracción, fatiga y recuperación.</span></a>
-                    <a className="nav-card" href="#/termografia"><span className="label">05</span><strong>Temperatura</strong><span className="muted">Siete termogramas y su relación con la activación.</span></a>
-                    <a className="nav-card" href="#/metodo"><span className="label">Método</span><strong>Método y límites</strong><span className="muted">Cómo se procesó y qué hay que tener en cuenta.</span></a>
+                  <p style={{ marginTop: 24 }}><a className="btn primary" href="#/resultados">Ver todos los resultados</a></p>
+                </>
+              )}
+              {page === "resultados" && (
+                <>
+                  <PageIntro eyebrow={`Sesión ${d.subject} · ${d.date}`} title={<>Resultados de la <em className="hl">sesión</em></>}
+                    lead={`${d.study?.exercise ? `${d.study.exercise.charAt(0).toUpperCase()}${d.study.exercise.slice(1)}: ` : ""}EMG de ${d.muscles.length} músculo${d.muscles.length > 1 ? "s" : ""} durante ${d.reps.total} repeticiones (${d.reps.valid} válidas)${d.thermal.moments.length ? ` y ${d.thermal.moments.length} termogramas` : ""}.`} />
+                  <SectionNav />
+                  <div id="musculo" className="anchor">
+                    <Linea s={d} />
+                    {emgIds[0] && q(emgIds[0], 1)}
+                    {emgIds[1] && q(emgIds[1], 2)}
+                    <Fases s={d} />
+                    {emgIds[2] && q(emgIds[2], 3)}
+                    <Fatiga s={d} />
+                    {emgIds[3] && q(emgIds[3], 4)}
+                    <Etapas s={d} />
                   </div>
+                  <div id="temperatura" className="anchor">
+                    {d.thermal.moments.length > 0 ? (
+                      <>
+                        {d.hypotheses.some((h) => h.id === "piel_vl") && q("piel_vl", emgIds.length + 1)}
+                        <Termografia s={d} />
+                      </>
+                    ) : <p className="muted">Esta sesión no tiene termogramas.</p>}
+                  </div>
+                  <div id="metodo" className="anchor"><Limitaciones s={d} /></div>
                 </>
               )}
-              {page === "emg" && (
-                <>
-                  <PageIntro eyebrow="Preguntas 01–04" title={<>Actividad <em className="hl">muscular</em></>}
-                    lead={`Electromiografía del vasto lateral y del bíceps femoral durante ${d.reps.total} repeticiones (${d.reps.valid} válidas).`} />
-                  <Linea s={d} />
-                  <Question n={1} q={<>¿El vasto lateral se activa más en el <em className="hl">pico</em> de la sentadilla?</>} result={result(d, "vl_pico")}
-                    answer={ans.vl_pico} />
-                  <Question n={2} q={<>¿El bíceps femoral trabaja <em className="hl">menos</em>, como estabilizador?</>} result={result(d, "bf_menor")}
-                    answer={ans.bf_menor} />
-                  <Fases s={d} />
-                  <Question n={3} q={<>¿Aparece <em className="hl">fatiga</em> de una serie a otra?</>} result={result(d, "fatiga_vl")}
-                    answer={ans.fatiga_vl} />
-                  <Fatiga s={d} />
-                  <Question n={4} q={<>¿La actividad <em className="hl">vuelve</em> al reposo al terminar?</>} result={result(d, "reposo_vl")}
-                    answer={ans.reposo_vl} />
-                  <Etapas s={d} />
-                </>
-              )}
-              {page === "termografia" && (
-                <>
-                  <PageIntro eyebrow="Pregunta 05" title={<><em className="hl">Temperatura</em> de la piel</>}
-                    lead="Termografía infrarroja de la vista anterior de los muslos antes y después de cada etapa." />
-                  <Question n={5} q={<>¿La piel sobre el vasto lateral se <em className="hl">calienta</em>?</>} result={result(d, "piel_vl")}
-                    answer={ans.piel_vl} />
-                  <Termografia s={d} />
-                </>
-              )}
-              {page === "metodo" && <Limitaciones s={d} />}
-              <PageNav page={page} />
               <footer>
                 Datos agregados y codificados del sujeto {d.subject}; no se publican señales crudas ni imágenes térmicas.
                 Generado el {d.generated?.slice(0, 16).replace("T", " ")} con el commit {d.commit} · protocolo {d.protocol_version}.

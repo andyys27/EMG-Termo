@@ -62,7 +62,7 @@ La latencia de inicio solo es medible si el músculo está por debajo del umbral
 
 ### Termografía
 
-Se tomaron 7 termogramas de la vista anterior de los muslos (T1 a T7). Las capturas se alinearon entre sí por correlación de fase, porque el encuadre se desplazó hasta 22 px horizontalmente y 18 px verticalmente respecto a T1. Las ROI (VL, rodilla y un control en el muslo contralateral) se definieron sobre T1, excluyendo los electrodos.
+Se tomaron 7 termogramas de la vista anterior de los muslos (T1 a T7). Las capturas se alinearon entre sí por correlación de los bordes de la imagen, porque el encuadre se desplazó hasta 18 px horizontalmente y 16 px verticalmente respecto a T1. En T5 y T7 la calidad de la alineación fue baja (r ≈ 0.3), porque la participante quedó más cerca de la cámara y la imagen cambió de escala, no solo de posición; se revisó a ojo que las ROI cayeran en el mismo lugar anatómico. Las ROI (VL, rodilla y un control en el muslo contralateral) se definieron sobre T1, excluyendo los electrodos.
 
 **Tabla R4.** Temperatura media por ROI y cambio respecto a T1 (°C).
 
@@ -70,15 +70,15 @@ Se tomaron 7 termogramas de la vista anterior de los muslos (T1 a T7). Las captu
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 antes del reposo | 28.32 | 0.00 | 27.64 | 0.00 | 27.52 | 0.00 |
 | T2 después del reposo | 28.28 | −0.04 | 27.57 | −0.07 | 27.57 | +0.05 |
-| T3 antes de la CVM | 28.32 | −0.00 | 27.34 | −0.30 | 27.67 | +0.15 |
-| T4 después de la CVM | 28.24 | −0.08 | 27.51 | −0.12 | 27.54 | +0.02 |
-| T5 antes de la serie 1 | 27.86 | −0.46 | 27.92 | +0.28 | 27.33 | −0.19 |
-| T6 después de la serie 3 | 28.02 | −0.30 | 27.36 | −0.28 | 27.55 | +0.03 |
-| T7 final del enfriamiento | 27.77 | −0.55 | 27.18 | −0.46 | 27.29 | −0.23 |
+| T3 antes de la CVM | 28.40 | +0.08 | 27.64 | +0.00 | 27.46 | −0.06 |
+| T4 después de la CVM | 28.36 | +0.04 | 27.61 | −0.03 | 27.60 | +0.08 |
+| T5 antes de la serie 1 | 27.90 | −0.42 | 27.89 | +0.25 | 27.44 | −0.08 |
+| T6 después de la serie 3 | 28.03 | −0.29 | 27.50 | −0.13 | 27.50 | −0.02 |
+| T7 final del enfriamiento | 27.74 | −0.58 | 27.41 | −0.23 | 27.11 | −0.41 |
 
-La piel sobre el VL no se calentó. Al final de la prueba estaba 0.55 °C más fría que en T1, y el muslo de control bajó casi lo mismo (−0.46 °C). Como ambos muslos cambiaron de forma parecida, el descenso parece general (sala o aclimatación) y no un efecto local del ejercicio. T1 y T2, tomadas en reposo con unos 16 s de diferencia, difirieron como máximo 0.07 °C. Todos los cambios observados están muy por debajo de la exactitud absoluta típica de este tipo de cámaras (±2 °C), así que deben leerse como tendencias.
+La piel sobre el VL no se calentó. Al final de la prueba estaba 0.58 °C más fría que en T1, y el muslo de control bajó menos de la mitad (−0.23 °C). Después de las series el patrón fue el mismo: −0.29 °C sobre el VL frente a −0.13 °C en el control. El enfriamiento fue, por lo tanto, mayor sobre el músculo que trabajó, aunque el muslo de control no es un control ideal (limitación 11). T1 y T2, tomadas en reposo con unos 16 s de diferencia, difirieron como máximo 0.07 °C. Todos los cambios observados están muy por debajo de la exactitud absoluta típica de este tipo de cámaras (±2 °C), así que deben leerse como tendencias.
 
-Al comparar la temperatura con la activación EMG de la etapa que acababa de terminar, no hubo una relación entre ambas. Después de las series (RMS del VL 0.52 mV) el ΔT fue de −0.30 °C, y después del reposo (0.016 mV) fue de −0.04 °C.
+Al comparar la temperatura con la activación EMG de la etapa que acababa de terminar, no hubo una relación entre ambas. Después de las series (RMS del VL 0.52 mV) el ΔT fue de −0.29 °C, y después del reposo (0.016 mV) fue de −0.04 °C.
 
 ### Contraste con las hipótesis
 
@@ -88,7 +88,7 @@ Al comparar la temperatura con la activación EMG de la etapa que acababa de ter
 | El BF tiene menor activación que el VL (co-contracción) | Se cumple en amplitud absoluta (0.023 frente a 0.52 mV en las series) |
 | La MDF disminuye de una serie a otra por fatiga | No se cumple (VL 49.5, 50.7 y 49.6 Hz) |
 | En el enfriamiento el RMS regresa a los valores de reposo | Se cumple en ambos músculos |
-| La piel sobre el VL se calienta después de las sentadillas | No se cumple (−0.30 °C en T6; el control cambió −0.28 °C) |
+| La piel sobre el VL se calienta después de las sentadillas | No se cumple (−0.29 °C en T6; el control cambió −0.13 °C) |
 
 ## Limitaciones
 
@@ -102,10 +102,10 @@ Al comparar la temperatura con la activación EMG de la etapa que acababa de ter
 8. **Escala de amplitud nominal.** No se midió la relación voltios/cuenta del ADC ni la ganancia real de la cadena, así que los valores en mV son aproximados. Los porcentajes y las comparaciones dentro de cada músculo no dependen de esta escala.
 9. **Calidad de la transmisión.** El hueco más largo fue de 130 ms, por encima del límite de 20 ms, y una repetición se excluyó por esa causa. La pérdida total de tramas fue baja (0.11 %).
 10. **Termografía.**
-    - El encuadre se desplazó entre capturas; se compensó con alineación, pero en T5 la alineación fue poco confiable.
+    - El encuadre se desplazó entre capturas y en T5–T7 la participante quedó más cerca de la cámara. La alineación (solo traslación) compensa el desplazamiento pero no el cambio de escala; en T5 y T7 su calidad fue baja. La primera versión del análisis usaba correlación de fase, que en T3–T7 dio corrimientos inconsistentes con la imagen; se sustituyó por la correlación de bordes y los ΔT del control cambiaron hasta 0.23 °C.
     - No se tomaron capturas repetidas en reposo; la repetibilidad se estimó solo con T1 y T2.
     - No se registraron la temperatura ambiente ni la temperatura reflejada.
     - La exportación original de T1 tenía un error de unos −20 °C y se volvió a exportar.
-    - Los cambios medidos (< 0.6 °C) están muy por debajo de la exactitud absoluta típica de este tipo de cámaras.
+    - Los cambios medidos (≤ 0.6 °C) están muy por debajo de la exactitud absoluta típica de este tipo de cámaras.
 11. **ROI de control en la pierna lesionada.** La ROI de control está en el muslo izquierdo, que tiene una lesión de fibrosis y llevaba kinesiotape en la cara lateral del muslo y la rodilla. La lesión puede alterar la perfusión y la temperatura de la piel, y la cinta tiene una emisividad distinta a la de la piel y aísla la zona que cubre. Por eso el muslo izquierdo no es un control ideal del derecho, y la comparación entre el VL y el control debe tomarse con cautela.
 12. **Tiempo de preparación no medido.** No se registró con cronómetro el tiempo de preparación de la sesión, que pide el primer objetivo específico. Solo se tiene la referencia de las pruebas preliminares (7–12 min).

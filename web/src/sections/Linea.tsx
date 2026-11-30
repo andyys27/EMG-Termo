@@ -1,22 +1,26 @@
 import { useState } from "react";
 import type { Session, Stage } from "../types";
-import { Card, MUSCLE_COLOR, fmt } from "../components/ui";
+import { Card, fmt, muscleColors } from "../components/ui";
 
-const FILL: Record<string, string> = { REST: "var(--surface-2)", MVC: "var(--s3)", PAUSA: "var(--surface-2)", RECOVERY: "var(--surface-2)" };
+const FILL: Record<string, string> = { task: "var(--s1)", mvc: "var(--s3)", rest: "var(--surface-2)", pause: "var(--surface-2)", recovery: "var(--surface-2)", other: "var(--surface-2)" };
+/** Rol de la etapa: del JSON o, en exportaciones anteriores, por el nombre del protocolo v2.0. */
+export const roleOf = (st: Stage) => st.role ?? (st.id.startsWith("SERIE") ? "task" : ({ REST: "rest", MVC: "mvc", PAUSA: "pause", RECOVERY: "recovery" } as Record<string, Stage["role"]>)[st.id.split("#")[0]] ?? "other");
 
 export default function Linea({ s }: { s: Session }) {
-  const [sel, setSel] = useState<Stage>(s.stages.find((x) => x.id.startsWith("SERIE")) || s.stages[0]);
+  const MUSCLE_COLOR = muscleColors(s);
+  const [sel, setSel] = useState<Stage>(s.stages.find((x) => roleOf(x) === "task") || s.stages[0]);
   const t0 = 0;
   const t1 = Math.max(s.qc.duration_s, ...s.stages.map((x) => x.t1));
   const W = 1000, L = 10, R = 10, H = 110, barY = 40, barH = 30;
   const x = (t: number) => L + ((t - t0) / (t1 - t0)) * (W - L - R);
   const ticks = Array.from({ length: Math.floor(t1 / 30) + 1 }, (_, i) => i * 30);
-  const fill = (id: string) => (id.startsWith("SERIE") ? "var(--s1)" : FILL[id.split("#")[0]] || "var(--surface-2)");
-  const dark = (id: string) => id.startsWith("SERIE") || id === "MVC";
+  const role = (id: string) => roleOf(s.stages.find((x) => x.id === id)!);
+  const fill = (id: string) => FILL[role(id) ?? "other"];
+  const dark = (id: string) => role(id) === "task" || role(id) === "mvc";
   return (
     <section className="block" id="linea">
       <h2>Línea de tiempo del protocolo</h2>
-      <p className="lead">Etapas del registro EMG continuo y los siete termogramas (T1–T7). Selecciona una etapa para ver su actividad.</p>
+      <p className="lead">Etapas del registro EMG continuo{s.thermal.moments.length ? ` y los ${s.thermal.moments.length} termogramas (${s.thermal.moments[0].id}–${s.thermal.moments.at(-1)!.id})` : ""}. Selecciona una etapa para ver su actividad.</p>
       <Card title="Secuencia de la sesión" subtitle="Tiempo desde el inicio del registro EMG (s)">
         <div className="scroll-x"><svg className="timeline" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Línea de tiempo de etapas y termogramas">
           {ticks.map((t) => (

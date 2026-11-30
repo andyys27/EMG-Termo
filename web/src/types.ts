@@ -1,12 +1,14 @@
-export type Muscle = "VL" | "BF";
+export type Muscle = string;
 export interface StageMuscle { rms_mv: number; rms_max_mv: number; pct: number; mdf_hz: number }
-export interface Stage { id: string; label: string; t0: number; t1: number; muscles: Record<string, StageMuscle> }
+export type Role = "rest" | "mvc" | "task" | "pause" | "recovery" | "other";
+export interface Stage { id: string; label: string; role?: Role; t0: number; t1: number; muscles: Record<string, StageMuscle> }
 export interface Box { n: number; mean?: number; sd?: number; q1?: number; median?: number; q3?: number; lo?: number; hi?: number; values?: number[] }
 export interface CurvePoint { pct: number; mean: number; sd: number }
 export interface FatigueSeries { series: number; mean: number; sd: number; slope: number; intercept: number; points: { rep: number; mdf: number }[] }
 export interface Moment { id: string; when: string; t: number | null; shift_px: [number, number]; align_peak: number; skin_mean_c: number; roi: Record<string, { mean: number; delta: number }> }
 export interface Session {
   subject: string; date: string; protocol_version: string; generated: string; commit: string;
+  study?: { exercise: string; muscle_names: Record<string, string>; thermal_view: string | null; template: string | null };
   participant: { sex: string | null; age: number | null; evaluated_leg: string | null; injury: string | null; notes: string | null };
   conditions: { room_temp_c: number | null; humidity_pct: number | null; camera_distance_m: number | null; emissivity: number | null; reflected_temp_c: number | null; notes: string | null };
   notice: string[];

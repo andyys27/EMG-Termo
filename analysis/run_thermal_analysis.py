@@ -28,7 +28,7 @@ from emgthermo.core import layout  # noqa: E402
 from emgthermo.processing.thermal.index import build_index, fill_times  # noqa: E402
 from emgthermo.processing.thermal.loader import ThermalFormatError, read_jpg, read_matrix_csv  # noqa: E402
 from emgthermo.processing.report import write_overview, write_readme, write_thermal_summary  # noqa: E402
-from emgthermo.processing.thermal.align import estimate_shift  # noqa: E402
+from emgthermo.processing.thermal.align import MIN_SCORE, estimate_shift  # noqa: E402
 from emgthermo.processing.thermal.roi import load_rois, roi_stats, view_masks  # noqa: E402
 
 
@@ -225,6 +225,8 @@ def main(argv=None) -> int:
     ap.add_argument("--rois", default=str(REPO / "config" / "thermal_rois.json"))
     ap.add_argument("--reference", help="momento de referencia del ΔT (por defecto delta_reference de --rois)")
     ap.add_argument("--no-align", action="store_true", help="no alinear las capturas (ROI fijas en píxeles)")
+    ap.add_argument("--align-method", choices=["edges", "phase"], default="edges",
+                    help="alineación: bordes (por defecto) o correlación de fase (método original)")
     a = ap.parse_args(argv)
 
     session = Path(a.session)
@@ -276,9 +278,9 @@ def main(argv=None) -> int:
         dx = dy = 0
         peak = np.nan
         if view in align_ref:
-            dx, dy, peak = estimate_shift(align_ref[view], temp)
-            if peak < 0.05:
-                problems.append(f"{r['file']}: alineación poco confiable (pico {peak:.3f})")
+            dx, dy, peak = estimate_shift(align_ref[view], temp, method=a.align_method)
+            if peak < MIN_SCORE[a.align_method]:
+                problems.append(f"{r['file']}: alineación poco confiable ({a.align_method}, calidad {peak:.3f})")
         title = (f"{csv.name}  {temp.shape[1]}×{temp.shape[0]} px  "
                  f"min {temp.min():.1f}  máx {temp.max():.1f} °C  [{moment or 'sin momento'} / {view or 'sin vista'}]"
                  f"  desplazamiento ({dx:+d}, {dy:+d}) px")

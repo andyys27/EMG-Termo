@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Session } from "../types";
-import { AXIS, BoxPlot, Card, GRID, Legend, MUSCLE_COLOR, MUSCLE_NAME, PHASE_FILL, PHASE_NAME, Segmented, TableView, Tip, fmt } from "../components/ui";
+import { AXIS, BoxPlot, Card, GRID, Legend, PHASE_FILL, PHASE_NAME, Segmented, TableView, Tip, fmt, muscleNames, muscleColors } from "../components/ui";
 
 const BOUNDS: [string, number, number][] = [["inicio", 0, 33.3], ["pico", 33.3, 66.7], ["recuperacion", 66.7, 100]];
 
 export default function Fases({ s }: { s: Session }) {
+  const MUSCLE_NAME = muscleNames(s);
+  const MUSCLE_COLOR = muscleColors(s);
   const series = ["todas", ...Object.keys(s.phase_box[s.muscles[0]]).filter((k) => k !== "todas")];
   const [ser, setSer] = useState("todas");
   const serLabel = ser === "todas" ? "todas las series" : `serie ${ser}`;
@@ -21,7 +23,7 @@ export default function Fases({ s }: { s: Session }) {
   }));
   return (
     <section className="block" id="fases">
-      <h2>Activación por fase de la sentadilla</h2>
+      <h2>Activación por fase de la repetición</h2>
       <p className="lead">Cada repetición se divide en tres fases de igual duración. Solo repeticiones válidas ({s.reps.valid} de {s.reps.total}).</p>
       <div className="filters">
         <Segmented label="Serie" value={ser} onChange={setSer}

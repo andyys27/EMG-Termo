@@ -1,8 +1,9 @@
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import type { Session } from "../types";
-import { AXIS, Card, GRID, Legend, MUSCLE_NAME, SERIES_COLOR, TableView, Tip, fmt, signed } from "../components/ui";
+import { AXIS, Card, GRID, Legend, SERIES_COLOR, TableView, Tip, fmt, signed, muscleNames } from "../components/ui";
 
 export default function Fatiga({ s }: { s: Session }) {
+  const MUSCLE_NAME = muscleNames(s);
   const yMax = Math.ceil(Math.max(...s.muscles.flatMap((m) => s.fatigue[m].flatMap((f) => f.points.map((p) => p.mdf)))) / 20) * 20;
   return (
     <section className="block" id="fatiga">

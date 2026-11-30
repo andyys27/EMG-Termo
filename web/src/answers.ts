@@ -1,7 +1,29 @@
 /** Textos que dependen de los resultados: se arman con el veredicto y las cifras de cada sesión,
  *  para que la página sirva para cualquier participante y no solo para S01. */
 import type { Session } from "./types";
-import { fmt } from "./components/ui";
+import { fmt, muscleNames } from "./components/ui";
+
+/** Nombres que usan los textos: músculo principal y secundario, ejercicio y su ROI térmica. */
+export function names(s: Session) {
+  const N = muscleNames(s), [m1, m2] = s.muscles;
+  const low = (x?: string) => (x ? x.charAt(0).toLowerCase() + x.slice(1) : "");
+  return { m1, m2, n1: low(N[m1]), n2: low(N[m2]), N1: N[m1], N2: N[m2], exercise: s.study?.exercise ?? "el ejercicio",
+    roi: s.thermal.rois.find((r) => r === m1) ?? s.thermal.rois[0] };
+}
+
+/** Pregunta de cada hipótesis, con los nombres de la sesión. */
+export function questions(s: Session): Record<string, string> {
+  const n = names(s);
+  return {
+    vl_pico: `¿El ${n.n1} se activa más en el pico de cada repetición?`,
+    bf_menor: `¿El ${n.n2} trabaja menos que el ${n.n1}?`,
+    fatiga_vl: "¿Aparece fatiga de una serie a otra?",
+    fatiga_bf: `¿Aparece fatiga en el ${n.n2}?`,
+    reposo_vl: "¿La actividad vuelve al reposo al terminar?",
+    reposo_bf: `¿El ${n.n2} vuelve al reposo al terminar?`,
+    piel_vl: `¿La piel sobre el ${n.n1} se calienta?`,
+  };
+}
 
 export type Verdict = "yes" | "no" | "partial" | "na";
 
@@ -16,39 +38,45 @@ export function verdict(s: Session, id: string): Verdict {
 export const result = (s: Session, id: string) => s.hypotheses.find((x) => x.id === id)?.result ?? "sin datos";
 const yn = (v: Verdict) => (v === "yes" ? "Sí" : v === "no" ? "No" : v === "partial" ? "En parte" : "Sin datos");
 
-const vlBox = (s: Session) => s.phase_box.VL?.todas;
-const stageMv = (s: Session, id: string, m = "VL") => s.stages.find((x) => x.id === id)?.muscles[m]?.rms_mv;
+const vlBox = (s: Session) => s.phase_box[s.muscles[0]]?.todas;
+const byRole = (s: Session, role: string, first = true) => {
+  const st = s.stages.filter((x) => (x.role ?? ({ REST: "rest", RECOVERY: "recovery" } as Record<string, string>)[x.id]) === role);
+  return first ? st[0] : st.at(-1);
+};
+const stageMv = (s: Session, role: string) => byRole(s, role, role === "rest")?.muscles[s.muscles[0]]?.rms_mv;
 const lastDelta = (s: Session, roi: string) => s.thermal.moments.at(-1)?.roi[roi]?.delta;
 
 export function answers(s: Session) {
   const b = vlBox(s);
-  const vl = vlBox(s), bfMv = s.phase_mv.BF?.pico, vlMv = s.phase_mv.VL?.pico;
-  const mdf = s.fatigue.VL?.map((f) => fmt(f.mean, 1)).join(" → ");
-  const dVL = lastDelta(s, "VL"), dCtl = lastDelta(s, "control");
+  const n = names(s);
+  const vl = vlBox(s), bfMv = n.m2 ? s.phase_mv[n.m2]?.pico : undefined, vlMv = s.phase_mv[n.m1]?.pico;
+  const mdf = s.fatigue[n.m1]?.map((f) => fmt(f.mean, 1)).join(" → ");
+  const dVL = lastDelta(s, n.roi), ctl = s.thermal.rois.find((r) => /control/i.test(r)), dCtl = ctl ? lastDelta(s, ctl) : undefined;
   const cooled = dVL !== undefined && dVL < 0;
   return {
     vl_pico: `${yn(verdict(s, "vl_pico"))}. En el pico llega al ${fmt(b?.pico.mean, 1)} % de su referencia, contra ${fmt(b?.inicio.mean, 1)} % al inicio y ${fmt(b?.recuperacion.mean, 1)} % en la recuperación.`,
-    bf_menor: `${yn(verdict(s, "bf_menor"))}. En el pico, el bíceps femoral tiene ${fmt(bfMv, 3)} mV frente a ${fmt(vlMv, 3)} mV del vasto lateral.`,
-    fatiga_vl: `${yn(verdict(s, "fatiga_vl"))}. La frecuencia mediana del vasto lateral fue ${mdf} Hz en las series.`,
-    reposo_vl: `${yn(verdict(s, "reposo_vl"))}. En el enfriamiento el vasto lateral quedó en ${fmt(stageMv(s, "RECOVERY"), 3)} mV; en el reposo inicial tenía ${fmt(stageMv(s, "REST"), 3)} mV.`,
-    piel_vl: `${yn(verdict(s, "piel_vl"))}. Al final, la piel sobre el vasto lateral cambió ${fmt(dVL, 2)} °C${dCtl !== undefined ? ` y el muslo de control ${fmt(dCtl, 2)} °C` : ""}${verdict(s, "piel_vl") === "no" && cooled ? ": se enfrió en lugar de calentarse" : ""}.`,
+    bf_menor: `${yn(verdict(s, "bf_menor"))}. En el pico, el ${n.n2} tiene ${fmt(bfMv, 3)} mV frente a ${fmt(vlMv, 3)} mV del ${n.n1}.`,
+    fatiga_vl: `${yn(verdict(s, "fatiga_vl"))}. La frecuencia mediana del ${n.n1} fue ${mdf} Hz en las series.`,
+    reposo_vl: `${yn(verdict(s, "reposo_vl"))}. Al final el ${n.n1} quedó en ${fmt(stageMv(s, "recovery"), 3)} mV; en el reposo inicial tenía ${fmt(stageMv(s, "rest"), 3)} mV.`,
+    piel_vl: `${yn(verdict(s, "piel_vl"))}. Al final, la piel sobre el ${n.n1} cambió ${fmt(dVL, 2)} °C${dCtl !== undefined ? ` y la zona de control ${fmt(dCtl, 2)} °C` : ""}${verdict(s, "piel_vl") === "no" && cooled ? ": se enfrió en lugar de calentarse" : ""}.`,
     hero: heroAnswer(s, vl !== undefined),
   };
 }
 
 function heroAnswer(s: Session, hasVL: boolean): string {
   if (!hasVL) return "No hay repeticiones válidas suficientes para describir la activación.";
+  const n = names(s);
   const parts: string[] = [];
   const v1 = verdict(s, "vl_pico");
-  parts.push(v1 === "yes" ? "Sí para el vasto lateral: su activación sigue con claridad las fases de cada repetición."
-    : v1 === "no" ? "No con claridad: el vasto lateral no alcanzó su máximo en el pico de la sentadilla." : "En parte para el vasto lateral.");
+  parts.push(v1 === "yes" ? `Sí para el ${n.n1}: su activación sigue con claridad las fases de cada repetición.`
+    : v1 === "no" ? `No con claridad: el ${n.n1} no alcanzó su máximo en el pico de la repetición.` : `En parte para el ${n.n1}.`);
   const extra: string[] = [];
   const v2 = verdict(s, "bf_menor");
-  if (v2 !== "na") extra.push(v2 === "no" ? "el bíceps femoral se activó tanto o más que el vasto lateral" : "el bíceps femoral se activa mucho menos");
+  if (v2 !== "na" && n.m2) extra.push(v2 === "no" ? `el ${n.n2} se activó tanto o más que el ${n.n1}` : `el ${n.n2} se activa mucho menos`);
   const v3 = verdict(s, "fatiga_vl");
   if (v3 !== "na") extra.push(v3 === "yes" ? "hubo signos de fatiga entre series" : "no se detectó fatiga");
   const v5 = verdict(s, "piel_vl");
-  if (v5 !== "na") extra.push(v5 === "yes" ? "la piel sobre el músculo se calentó con el ejercicio" : "la temperatura de la piel no reflejó el ejercicio");
+  if (v5 !== "na") extra.push(v5 === "yes" ? "la piel sobre el músculo se calentó con el ejercicio" : "la piel sobre el músculo no se calentó");
   if (extra.length) parts.push(extra.join(", ").replace(/^./, (c) => c.toUpperCase()).replace(/, ([^,]*)$/, " y $1") + ".");
   return parts.join(" ");
 }

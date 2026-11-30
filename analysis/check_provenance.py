@@ -131,16 +131,17 @@ def build(session: Path) -> list[dict]:
         (D, "Umbral de inicio BF (mV)", 0.006, 3, "emg/tablas/onsets.csv", "threshold_mv, BF", ons.loc[ons["muscle"] == "BF", "threshold_mv"].iloc[0]),
     ]
     for mom, (vl, dvl, ct, dct, rd, drd) in {
-            "T1": (28.32, 0.00, 27.64, 0.00, 27.52, 0.00), "T5": (27.86, -0.46, 27.92, 0.28, 27.33, -0.19),
-            "T6": (28.02, -0.30, 27.36, -0.28, 27.55, 0.03), "T7": (27.77, -0.55, 27.18, -0.46, 27.29, -0.23)}.items():
+            "T1": (28.32, 0.00, 27.64, 0.00, 27.52, 0.00), "T3": (28.40, 0.08, 27.64, 0.00, 27.46, -0.06),
+            "T4": (28.36, 0.04, 27.61, -0.03, 27.60, 0.08), "T5": (27.90, -0.42, 27.89, 0.25, 27.44, -0.08),
+            "T6": (28.03, -0.29, 27.50, -0.13, 27.50, -0.02), "T7": (27.74, -0.58, 27.41, -0.23, 27.11, -0.41)}.items():
         for r, a, d in (("VL", vl, dvl), ("control", ct, dct), ("rodilla", rd, drd)):
             rows.append(("Tabla R4", f"{mom} {r} media (°C)", a, 2, "thermal/tablas/roi_stats.csv", f"{mom}, {r}, mean", roi.loc[(mom, r), "mean"]))
             rows.append(("Tabla R4", f"{mom} {r} ΔT (°C)", d, 2, "thermal/tablas/delta_t.csv", f"{mom}, {r}, delta_c", dt.loc[(mom, r), "delta_c"]))
     t12 = (roi.xs("T2")["mean"] - roi.xs("T1")["mean"]).abs().max()
     rows += [
         (D, "Diferencia máxima T1–T2 entre ROI (°C)", 0.07, 2, "thermal/tablas/roi_stats.csv", "máx. |T2 − T1| de las medias", t12),
-        (D, "Corrimiento horizontal máximo (px)", 22, 0, "thermal/tablas/capturas.csv", "máx. dx_px", caps["dx_px"].max()),
-        (D, "Corrimiento vertical máximo (px)", 18, 0, "thermal/tablas/capturas.csv", "máx. dy_px", caps["dy_px"].max()),
+        (D, "Corrimiento horizontal máximo (px)", 18, 0, "thermal/tablas/capturas.csv", "máx. dx_px", caps["dx_px"].max()),
+        (D, "Corrimiento vertical máximo (px)", 16, 0, "thermal/tablas/capturas.csv", "máx. dy_px", caps["dy_px"].max()),
     ]
     out = []
     for sec, desc, val, nd, src, how, got in rows:

@@ -2,9 +2,9 @@
 
 Cada cifra citada en el informe se recalculó desde los resultados de `processed/` de la sesión S01_20261125_133815 (o desde los datos crudos cuando se indica `emg_raw.csv`). Las rutas son relativas a `data/S01_20261125_133815/processed/`.
 
-- Resultados generados el 2026-11-30T08:31:43-06:00 con el commit `45e5bd8` (cambios sin commit: sí), protocolo `BI2005-EMG-E4-v2.0-2026-11-27`.
+- Resultados generados el 2026-11-30T14:40:30-06:00 con el commit `ee4c7ab` (cambios sin commit: sí), protocolo `BI2005-EMG-E4-v2.0-2026-11-27`.
 - Para regenerarlos: `python analysis/make_report.py --clean`; para verificar este anexo: `python analysis/check_provenance.py`.
-- Cifras verificadas: 75; con diferencias: 0.
+- Cifras verificadas: 87; con diferencias: 0.
 
 ## Resultados
 
@@ -48,8 +48,8 @@ Cada cifra citada en el informe se recalculó desde los resultados de `processed
 | Umbral de inicio VL (mV) | 0.021 | 0.021 | ✓ | `emg/tablas/onsets.csv` | threshold_mv, VL |
 | Umbral de inicio BF (mV) | 0.006 | 0.006 | ✓ | `emg/tablas/onsets.csv` | threshold_mv, BF |
 | Diferencia máxima T1–T2 entre ROI (°C) | 0.07 | 0.07 | ✓ | `thermal/tablas/roi_stats.csv` | máx. |T2 − T1| de las medias |
-| Corrimiento horizontal máximo (px) | 22 | 22 | ✓ | `thermal/tablas/capturas.csv` | máx. dx_px |
-| Corrimiento vertical máximo (px) | 18 | 18 | ✓ | `thermal/tablas/capturas.csv` | máx. dy_px |
+| Corrimiento horizontal máximo (px) | 18 | 18 | ✓ | `thermal/tablas/capturas.csv` | máx. dx_px |
+| Corrimiento vertical máximo (px) | 16 | 16 | ✓ | `thermal/tablas/capturas.csv` | máx. dy_px |
 
 ## Tabla R2
 
@@ -88,21 +88,33 @@ Cada cifra citada en el informe se recalculó desde los resultados de `processed
 | T1 control ΔT (°C) | 0.00 | 0.00 | ✓ | `thermal/tablas/delta_t.csv` | T1, control, delta_c |
 | T1 rodilla media (°C) | 27.52 | 27.52 | ✓ | `thermal/tablas/roi_stats.csv` | T1, rodilla, mean |
 | T1 rodilla ΔT (°C) | 0.00 | 0.00 | ✓ | `thermal/tablas/delta_t.csv` | T1, rodilla, delta_c |
-| T5 VL media (°C) | 27.86 | 27.86 | ✓ | `thermal/tablas/roi_stats.csv` | T5, VL, mean |
-| T5 VL ΔT (°C) | -0.46 | -0.46 | ✓ | `thermal/tablas/delta_t.csv` | T5, VL, delta_c |
-| T5 control media (°C) | 27.92 | 27.92 | ✓ | `thermal/tablas/roi_stats.csv` | T5, control, mean |
-| T5 control ΔT (°C) | 0.28 | 0.28 | ✓ | `thermal/tablas/delta_t.csv` | T5, control, delta_c |
-| T5 rodilla media (°C) | 27.33 | 27.33 | ✓ | `thermal/tablas/roi_stats.csv` | T5, rodilla, mean |
-| T5 rodilla ΔT (°C) | -0.19 | -0.19 | ✓ | `thermal/tablas/delta_t.csv` | T5, rodilla, delta_c |
-| T6 VL media (°C) | 28.02 | 28.02 | ✓ | `thermal/tablas/roi_stats.csv` | T6, VL, mean |
-| T6 VL ΔT (°C) | -0.30 | -0.30 | ✓ | `thermal/tablas/delta_t.csv` | T6, VL, delta_c |
-| T6 control media (°C) | 27.36 | 27.36 | ✓ | `thermal/tablas/roi_stats.csv` | T6, control, mean |
-| T6 control ΔT (°C) | -0.28 | -0.28 | ✓ | `thermal/tablas/delta_t.csv` | T6, control, delta_c |
-| T6 rodilla media (°C) | 27.55 | 27.55 | ✓ | `thermal/tablas/roi_stats.csv` | T6, rodilla, mean |
-| T6 rodilla ΔT (°C) | 0.03 | 0.03 | ✓ | `thermal/tablas/delta_t.csv` | T6, rodilla, delta_c |
-| T7 VL media (°C) | 27.77 | 27.77 | ✓ | `thermal/tablas/roi_stats.csv` | T7, VL, mean |
-| T7 VL ΔT (°C) | -0.55 | -0.55 | ✓ | `thermal/tablas/delta_t.csv` | T7, VL, delta_c |
-| T7 control media (°C) | 27.18 | 27.18 | ✓ | `thermal/tablas/roi_stats.csv` | T7, control, mean |
-| T7 control ΔT (°C) | -0.46 | -0.46 | ✓ | `thermal/tablas/delta_t.csv` | T7, control, delta_c |
-| T7 rodilla media (°C) | 27.29 | 27.29 | ✓ | `thermal/tablas/roi_stats.csv` | T7, rodilla, mean |
-| T7 rodilla ΔT (°C) | -0.23 | -0.23 | ✓ | `thermal/tablas/delta_t.csv` | T7, rodilla, delta_c |
+| T3 VL media (°C) | 28.40 | 28.40 | ✓ | `thermal/tablas/roi_stats.csv` | T3, VL, mean |
+| T3 VL ΔT (°C) | 0.08 | 0.08 | ✓ | `thermal/tablas/delta_t.csv` | T3, VL, delta_c |
+| T3 control media (°C) | 27.64 | 27.64 | ✓ | `thermal/tablas/roi_stats.csv` | T3, control, mean |
+| T3 control ΔT (°C) | 0.00 | 0.00 | ✓ | `thermal/tablas/delta_t.csv` | T3, control, delta_c |
+| T3 rodilla media (°C) | 27.46 | 27.46 | ✓ | `thermal/tablas/roi_stats.csv` | T3, rodilla, mean |
+| T3 rodilla ΔT (°C) | -0.06 | -0.06 | ✓ | `thermal/tablas/delta_t.csv` | T3, rodilla, delta_c |
+| T4 VL media (°C) | 28.36 | 28.36 | ✓ | `thermal/tablas/roi_stats.csv` | T4, VL, mean |
+| T4 VL ΔT (°C) | 0.04 | 0.04 | ✓ | `thermal/tablas/delta_t.csv` | T4, VL, delta_c |
+| T4 control media (°C) | 27.61 | 27.61 | ✓ | `thermal/tablas/roi_stats.csv` | T4, control, mean |
+| T4 control ΔT (°C) | -0.03 | -0.03 | ✓ | `thermal/tablas/delta_t.csv` | T4, control, delta_c |
+| T4 rodilla media (°C) | 27.60 | 27.60 | ✓ | `thermal/tablas/roi_stats.csv` | T4, rodilla, mean |
+| T4 rodilla ΔT (°C) | 0.08 | 0.08 | ✓ | `thermal/tablas/delta_t.csv` | T4, rodilla, delta_c |
+| T5 VL media (°C) | 27.90 | 27.90 | ✓ | `thermal/tablas/roi_stats.csv` | T5, VL, mean |
+| T5 VL ΔT (°C) | -0.42 | -0.42 | ✓ | `thermal/tablas/delta_t.csv` | T5, VL, delta_c |
+| T5 control media (°C) | 27.89 | 27.89 | ✓ | `thermal/tablas/roi_stats.csv` | T5, control, mean |
+| T5 control ΔT (°C) | 0.25 | 0.25 | ✓ | `thermal/tablas/delta_t.csv` | T5, control, delta_c |
+| T5 rodilla media (°C) | 27.44 | 27.44 | ✓ | `thermal/tablas/roi_stats.csv` | T5, rodilla, mean |
+| T5 rodilla ΔT (°C) | -0.08 | -0.08 | ✓ | `thermal/tablas/delta_t.csv` | T5, rodilla, delta_c |
+| T6 VL media (°C) | 28.03 | 28.03 | ✓ | `thermal/tablas/roi_stats.csv` | T6, VL, mean |
+| T6 VL ΔT (°C) | -0.29 | -0.29 | ✓ | `thermal/tablas/delta_t.csv` | T6, VL, delta_c |
+| T6 control media (°C) | 27.50 | 27.50 | ✓ | `thermal/tablas/roi_stats.csv` | T6, control, mean |
+| T6 control ΔT (°C) | -0.13 | -0.13 | ✓ | `thermal/tablas/delta_t.csv` | T6, control, delta_c |
+| T6 rodilla media (°C) | 27.50 | 27.50 | ✓ | `thermal/tablas/roi_stats.csv` | T6, rodilla, mean |
+| T6 rodilla ΔT (°C) | -0.02 | -0.02 | ✓ | `thermal/tablas/delta_t.csv` | T6, rodilla, delta_c |
+| T7 VL media (°C) | 27.74 | 27.74 | ✓ | `thermal/tablas/roi_stats.csv` | T7, VL, mean |
+| T7 VL ΔT (°C) | -0.58 | -0.58 | ✓ | `thermal/tablas/delta_t.csv` | T7, VL, delta_c |
+| T7 control media (°C) | 27.41 | 27.41 | ✓ | `thermal/tablas/roi_stats.csv` | T7, control, mean |
+| T7 control ΔT (°C) | -0.23 | -0.23 | ✓ | `thermal/tablas/delta_t.csv` | T7, control, delta_c |
+| T7 rodilla media (°C) | 27.11 | 27.11 | ✓ | `thermal/tablas/roi_stats.csv` | T7, rodilla, mean |
+| T7 rodilla ΔT (°C) | -0.41 | -0.41 | ✓ | `thermal/tablas/delta_t.csv` | T7, rodilla, delta_c |

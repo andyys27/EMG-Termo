@@ -5,6 +5,21 @@ import type { Box } from "../types";
 export const MUSCLE_COLOR: Record<string, string> = { VL: "var(--s1)", BF: "var(--s2)" };
 export const MUSCLE_NAME: Record<string, string> = { VL: "Vasto lateral", BF: "Bíceps femoral" };
 export const ROI_COLOR: Record<string, string> = { VL: "var(--s1)", control: "var(--s2)", rodilla: "var(--s3)" };
+/** Paleta categórica validada, en orden fijo. */
+export const SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+type WithMuscles = { muscles: string[]; study?: { muscle_names: Record<string, string> } };
+/** Nombre de cada músculo según los datos de la sesión (o su código). */
+export const muscleNames = (s: WithMuscles): Record<string, string> =>
+  Object.fromEntries(s.muscles.map((m) => [m, s.study?.muscle_names?.[m] ?? MUSCLE_NAME[m] ?? m]));
+/** Color de cada músculo por su posición en la sesión (el primero azul, el segundo naranja…). */
+export const muscleColors = (s: WithMuscles): Record<string, string> =>
+  Object.fromEntries(s.muscles.map((m, i) => [m, MUSCLE_COLOR[m] ?? SLOTS[i % SLOTS.length]]));
+/** Color de cada ROI: los nombres conocidos conservan su color; los demás toman el siguiente libre. */
+export const roiColors = (rois: string[]): Record<string, string> => {
+  const used = new Set(rois.map((r) => ROI_COLOR[r]).filter(Boolean)), free = SLOTS.filter((_, i) => !used.has(`var(--s${i + 1})`));
+  let k = 0;
+  return Object.fromEntries(rois.map((r) => [r, ROI_COLOR[r] ?? free[k++ % free.length]]));
+};
 /** Nombre de cada ROI con el lado del cuerpo, según la pierna evaluada del participante. */
 export const roiName = (roi: string, evaluated = "Derecha") => {
   const ev = evaluated.toLowerCase(), other = ev === "derecha" ? "izquierda" : "derecha";

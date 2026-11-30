@@ -59,7 +59,7 @@ Las regiones de interés (ROI) son rectángulos definidos sobre T1:
 | Rodilla | Rótula, entre los electrodos de referencia | 30 × 34 |
 | Control | Zona homóloga del muslo izquierdo (lesionado, con kinesiotape), sin electrodos | 30 × 75 |
 
-Los píxeles de los electrodos se excluyeron de las ROI. Como la posición de la cámara y la postura cambiaron un poco entre capturas, cada termograma se alineó con T1 estimando su traslación por correlación de fase. Las ROI y las zonas excluidas se desplazaron esa misma cantidad, sin remuestrear las temperaturas.
+Los píxeles de los electrodos se excluyeron de las ROI. Como la posición de la cámara y la postura cambiaron un poco entre capturas, cada termograma se alineó con T1 estimando su traslación con la correlación normalizada de la magnitud del gradiente (los bordes del cuerpo y de la escena, que no cambian cuando la piel se calienta o se enfría), con una búsqueda a media resolución y un ajuste fino a resolución completa. Las ROI y las zonas excluidas se desplazaron esa misma cantidad, sin remuestrear las temperaturas.
 
 En cada ROI se calcularon la temperatura media, máxima, mínima y la desviación estándar, y el cambio de la media respecto a T1 (ΔT). En cada captura también se identificaron las zonas de mayor y menor temperatura de la piel: los centroides del 2 % de píxeles más calientes y más fríos.
 

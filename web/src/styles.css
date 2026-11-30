@@ -296,3 +296,18 @@ label.btn { cursor: pointer; }
 .link-btn { all: unset; cursor: pointer; color: var(--accent); } .link-btn:focus-visible { outline: 2px solid var(--accent); }
 .chan-picker { padding: 16px 24px; } .chip-btn { display: inline-flex; align-items: center; gap: 6px; } .chip-btn:not(.on) { opacity: 0.55; }
 .section-head { margin: 24px 0 -8px; } .section-head h3 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 4px 0; }
+
+/* Inicio y Resultados compactos */
+.platform { margin: 24px 0 56px; }
+.platform h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; letter-spacing: -0.02em; margin: 8px 0 16px; max-width: 20ch; }
+.platform .lead { max-width: 60ch; }
+.cards-3.tight { margin-top: 28px; }
+.section-nav { position: sticky; top: 72px; z-index: 5; display: flex; gap: 4px; flex-wrap: wrap; width: fit-content; margin: 8px 0 24px;
+  padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+.section-nav button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: var(--r-pill); font-size: 14px; color: var(--ink-2); }
+.section-nav button:hover { color: var(--ink); }
+.section-nav button[aria-current="true"] { background: var(--ink); color: var(--surface); }
+.section-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.anchor { scroll-margin-top: 140px; }
+.anchor + .anchor { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
+a.btn { text-decoration: none; }
