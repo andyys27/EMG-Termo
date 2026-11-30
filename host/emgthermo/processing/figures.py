@@ -182,6 +182,35 @@ def boxplot_phase_series(path, feat, phase_names):
 
 
 # --- 06 ---------------------------------------------------------------------------------------
+def activation_curves(sess, chans, reps_df, refs, n_pts=101):
+    """Envolvente media ± DE por repetición normalizada a 0–100 %, por músculo y serie ("todas" = total).
+
+    Devuelve un DataFrame largo: muscle, series, pct, mean_pct, sd_pct, n (en % de la referencia).
+    """
+    import pandas as pd
+
+    valid = reps_df[reps_df["valid"]]
+    grid = np.linspace(0, 1, n_pts)
+    rows = []
+    for j, c in enumerate(chans):
+        ref = refs.get(c.muscle, {}).get("value_mv") or 1.0
+        curves = {}
+        for _, r in valid.iterrows():
+            m = (sess.t >= r["t_start"]) & (sess.t < r["t_end"])
+            if m.sum() < 10:
+                continue
+            tt = (sess.t[m] - r["t_start"]) / (r["t_end"] - r["t_start"])
+            curves.setdefault(int(r["series"]), []).append(np.interp(grid, tt, c.env[m]) / ref * 100)
+        groups = {str(s): np.array(v) for s, v in curves.items()}
+        if curves:
+            groups["todas"] = np.vstack(list(curves.values()))
+        for s, cv in groups.items():
+            mu, sd = cv.mean(0), cv.std(0)
+            rows += [dict(muscle=c.muscle, series=s, pct=float(100 * g), mean_pct=float(a), sd_pct=float(b), n=len(cv))
+                     for g, a, b in zip(grid, mu, sd)]
+    return pd.DataFrame(rows, columns=["muscle", "series", "pct", "mean_pct", "sd_pct", "n"])
+
+
 def activation_pattern(path, sess, chans, reps_df, refs, phase_bounds, n_pts=101):
     valid = reps_df[reps_df["valid"]]
     series = sorted(valid["series"].unique())

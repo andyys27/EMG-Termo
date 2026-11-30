@@ -23,3 +23,5 @@ Thumbs.db
 
 # Logs
 *.log
+# Excepción: resultados agregados para el sitio web (sin señales crudas ni termogramas)
+!web/public/data/

@@ -33,6 +33,7 @@ DESCRIPTIONS = {
     "emg/RESUMEN_EMG.md": "Resumen EMG: QC, normalización, etapas, fases, latencias, hipótesis",
     "thermal/RESUMEN_TERMOGRAFIA.md": "Resumen térmico con observaciones de cada captura",
     "emg/tablas/correlacion_canales.csv": "Correlación entre canales por etapa (artefacto común)",
+    "emg/tablas/patron_activacion.csv": "Envolvente media ± DE por repetición (0–100 %), por músculo y serie",
     "thermal/tablas/capturas.csv": "Por captura: alineación y zonas más caliente y más fría de la piel",
 }
 

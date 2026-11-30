@@ -294,6 +294,10 @@ def run_pipeline(session_dir, method=None, segmentation=None,
     stats.to_csv(tab_dir / "stats_by_phase.csv", index=False, float_format="%.4f")
     reps_df.to_csv(tab_dir / "reps.csv", index=False, float_format="%.4f")
     corr_df.to_csv(tab_dir / "correlacion_canales.csv", index=False, float_format="%.3f")
+    from .figures import activation_curves
+
+    activation_curves(sess, chans, reps_df, refs).to_csv(tab_dir / "patron_activacion.csv", index=False,
+                                                         float_format="%.3f")
     (out_dir / "reference.json").write_text(json.dumps(refs, indent=2, ensure_ascii=False))
     meta = dict(session=str(sess.folder), segmentation=seg_method, n_reps=len(reps), n_valid_reps=n_valid,
                 rep_duration_s=rep_s, scale=asdict(cm), uv_per_count=cm.uv_per_count, band_hz=ref_ch.band,
