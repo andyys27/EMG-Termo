@@ -46,6 +46,7 @@ export async function detectAgent(): Promise<boolean> {
 export interface Ev { t_s: number; event: string; detail: string }
 export interface Status {
   phase: "idle" | "connected" | "recording";
+  previewing?: boolean;
   session?: string; subject?: string; elapsed_s?: number; simulated?: boolean; armed?: boolean;
   device?: { fw?: string; ver?: string; fs_hz?: number; n_ch?: number };
   open?: Record<string, number>;
@@ -67,6 +68,8 @@ export const api = {
   connect: (subject: string, host: string, sim: boolean) => call<Status>("POST", "/api/connect", { subject, host: host || null, sim }),
   arm: () => call<{ means: number[]; warnings: string[] }>("POST", "/api/arm"),
   start: () => call<Status>("POST", "/api/start"),
+  previewStart: () => call<Status>("POST", "/api/preview/start"),
+  previewStop: () => call<Status>("POST", "/api/preview/stop"),
   toggle: (stage: string) => call<Status>("POST", "/api/toggle", { stage }),
   event: (name: string, detail = "") => call<Status>("POST", "/api/event", { name, detail }),
   finish: () => call<Status>("POST", "/api/finish"),

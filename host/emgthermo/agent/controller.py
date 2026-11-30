@@ -45,9 +45,12 @@ class LiveTap:
     Así la página dibuja la señal tipo osciloscopio con ~100 puntos/s por canal en lugar de 2000.
     """
 
-    def __init__(self, cm: CircuitModel, keep_s: float = 12.0):
+    def __init__(self, cm: CircuitModel, keep_s: float = 12.0, host: str = "127.0.0.1", port: int | None = None):
+        """Por defecto escucha la copia local del Recorder (mirror). Para la vista previa sin grabar
+        escucha directamente el puerto UDP al que transmite el nodo (host="", port=udp_port)."""
         self.cm = cm
-        self.port = free_udp_port()
+        self.host = host
+        self.port = port or free_udp_port()
         self.buf: deque = deque(maxlen=int(keep_s * 100))
         self.n = 0  # Contador total de tramas (índice para que cada cliente pida solo lo nuevo)
         self.flags_seen = 0
@@ -58,7 +61,11 @@ class LiveTap:
 
     def start(self) -> None:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.bind(("127.0.0.1", self.port))
+        try:
+            self.sock.bind((self.host, self.port))
+        except OSError as e:
+            self.sock.close()
+            raise AgentError(f"No se pudo abrir el puerto UDP {self.port} ({e}); ¿otro programa lo usa?") from e
         self.sock.settimeout(0.2)
         self._thread = threading.Thread(target=self._run, daemon=True, name="live-tap")
         self._thread.start()
@@ -116,6 +123,7 @@ class Controller:
         self.acq: Acquisition | None = None
         self.sim = None
         self.live: LiveTap | None = None
+        self.previewing = False  # Nodo transmitiendo sin grabar (solo para ver la señal)
         self.open: dict[str, float] = {}  # etapa abierta → hora de inicio
         self.finished: dict | None = None  # Resumen de la última sesión cerrada
         self._node_status: dict = {}
@@ -141,7 +149,7 @@ class Controller:
             if not s:
                 return out
             now = time.time()
-            out.update(session=s.folder.name, subject=s.subject, elapsed_s=round(now - s.t0_pc_us / 1e6, 1),
+            out.update(previewing=self.previewing, session=s.folder.name, subject=s.subject, elapsed_s=round(now - s.t0_pc_us / 1e6, 1),
                        device=self.hello, simulated=bool(self.sim), open={k: round(now - v, 1) for k, v in self.open.items()},
                        events=[{"t_s": round(t - s.t0_pc_us / 1e6, 2), "event": e, "detail": d} for t, e, d in s.events[-60:]],
                        armed=bool(s.meta.get("arm_history")))
@@ -191,9 +199,45 @@ class Controller:
             self.session, self.node, self.hello, self.finished = session, node, hello, None
             return self.status()
 
+    def preview_start(self) -> dict:
+        """Pide al nodo que transmita y muestra la señal sin escribir ningún archivo ni marca."""
+        with self.lock:
+            self._need("connected")
+            if self.previewing:
+                return self.status()
+            port = self.devices["node"].get("udp_port", 5005)
+            tap = LiveTap(CircuitModel.from_devices(self.devices, self.hello.get("os")), host="", port=port)
+            tap.start()
+            try:
+                self.node.start(port)
+            except Exception as e:
+                tap.stop()
+                raise AgentError(f"No se pudo iniciar la vista previa: {e}") from e
+            self.live, self.previewing = tap, True
+            return self.status()
+
+    def preview_stop(self) -> dict:
+        with self.lock:
+            self._stop_preview()
+            return self.status()
+
+    def _stop_preview(self) -> None:
+        if not self.previewing:
+            return
+        self.previewing = False
+        try:
+            self.node.stop()
+        except NodeError:
+            pass
+        if self.live:
+            self.live.stop()
+        self.live = None
+        time.sleep(0.2)  # Que lleguen las últimas tramas antes de reutilizar el puerto
+
     def arm(self) -> dict:
         with self.lock:
             self._need("connected")
+            self._stop_preview()  # El firmware no permite ARM mientras transmite
             res = self.node.arm()
             os_f = self.hello.get("os", 8)
             means = [m / os_f for m in res["mean"]]
@@ -208,6 +252,7 @@ class Controller:
             self._need("connected")
             if self.acq:
                 raise AgentError("Esta sesión ya grabó; termínala y abre otra")
+            self._stop_preview()
             cm = CircuitModel.from_devices(self.devices, self.hello.get("os"))
             self.live = LiveTap(cm)
             self.live.start()
@@ -252,6 +297,7 @@ class Controller:
         with self.lock:
             self._need("connected", "recording")
             s = self.session
+            self._stop_preview()
             for name in list(self.open):
                 s.event(f"{name}_END", "cerrada al terminar", quiet=True)
             self.open.clear()

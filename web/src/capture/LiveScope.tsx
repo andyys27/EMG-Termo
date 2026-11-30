@@ -80,7 +80,7 @@ export default function LiveScope({ active }: { active: boolean }) {
         {NAMES.map((n, c) => (
           <span key={n}><i className="key-line" style={{ background: `var(${COLORS[c]})` }} /> RMS {n.split(" ")[0]} <strong>{rms[c].toFixed(3)} mV</strong></span>
         ))}
-        <span className="muted">{!active ? "Sin grabación" : conn === "on" ? "En vivo · últimos 8 s" : conn === "error" ? "Sin conexión con el flujo en vivo" : "Conectando…"}</span>
+        <span className="muted">{!active ? "Sin señal: pulsa «Ver señal» o inicia la grabación" : conn === "on" ? "En vivo · últimos 8 s" : conn === "error" ? "Sin conexión con el flujo en vivo" : "Conectando…"}</span>
       </div>
     </div>
   );

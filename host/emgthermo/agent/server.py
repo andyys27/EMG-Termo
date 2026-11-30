@@ -142,6 +142,14 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
     def arm():
         return guard(ctl.arm)
 
+    @app.post("/api/preview/start", dependencies=[Depends(auth)])
+    def preview_start():
+        return guard(ctl.preview_start)
+
+    @app.post("/api/preview/stop", dependencies=[Depends(auth)])
+    def preview_stop():
+        return guard(ctl.preview_stop)
+
     @app.post("/api/start", dependencies=[Depends(auth)])
     def start():
         return guard(ctl.start)
@@ -165,10 +173,12 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
             await ws.close(code=4401)
             return
         await ws.accept()
-        idx = 0
+        idx, last = 0, None
         try:
             while True:
                 tap = ctl.live
+                if tap is not last:  # Cambió la fuente (vista previa → grabación): empezar de cero
+                    idx, last = 0, tap
                 if tap is not None:
                     idx, items = tap.since(idx)
                     if items:

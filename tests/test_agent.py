@@ -40,8 +40,16 @@ def test_capture_with_simulator(client):
     c, data, app = client
     r = c.post("/api/connect", json={"subject": "S99", "sim": True})
     assert r.status_code == 200, r.text
-    assert c.post("/api/arm").status_code == 200
-    assert c.post("/api/start").status_code == 200
+    # Vista previa: el nodo transmite y se ve la señal, pero no se escribe nada
+    assert c.post("/api/preview/start").json()["previewing"] is True
+    time.sleep(0.6)
+    n_prev, _ = app.state.ctl.live.since(0)
+    assert n_prev > 20
+    assert c.post("/api/arm").status_code == 200  # ARM detiene la vista previa por su cuenta
+    assert c.get("/api/status").json()["previewing"] is False
+    c.post("/api/preview/start")
+    assert c.post("/api/start").status_code == 200  # Iniciar grabación también
+    assert c.get("/api/status").json()["previewing"] is False
     st = c.get("/api/status").json()
     assert st["phase"] == "recording"
     c.post("/api/event", json={"name": "THERMAL_T1"})

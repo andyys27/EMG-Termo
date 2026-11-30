@@ -13,6 +13,7 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
   const prog = progress(steps, st.events ?? []);
   const next = prog.find((p) => p.state !== "done");
   const recording = st.phase === "recording";
+  const previewing = !!st.previewing;
 
   const doNext = () => {
     if (!next) return;
@@ -46,10 +47,14 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
           <div>
             <h3>{st.session}{st.simulated && <span className="chip small-chip">simulado</span>}</h3>
             <p className="subtitle">
-              {st.device?.fw} {st.device?.ver} · {st.device?.fs_hz} Hz · {recording ? <>grabando <strong className="mono">{fmtT(st.elapsed_s)}</strong></> : "conectado, sin grabar"}
+              {st.device?.fw} {st.device?.ver} · {st.device?.fs_hz} Hz · {recording ? <>grabando <strong className="mono">{fmtT(st.elapsed_s)}</strong></>
+              : previewing ? "vista previa: la señal no se guarda" : "conectado, sin grabar"}
             </p>
           </div>
           <div className="btn-row">
+            {!recording && (previewing
+              ? <button className="btn on" onClick={() => act(api.previewStop)}>Ocultar señal</button>
+              : <button className="btn" onClick={() => act(api.previewStart)}>Ver señal (sin grabar)</button>)}
             {!recording && <button className="btn" onClick={() => act(api.arm)}>{st.armed ? "Medir offset de nuevo" : "Medir offset (ARM)"}</button>}
             {!recording && <button className="btn primary" onClick={() => act(api.start)}>Iniciar grabación</button>}
             <button className="btn danger" onClick={() => { if (confirm(recording ? "¿Detener la grabación y cerrar la sesión?" : "¿Cerrar la sesión sin grabar?")) act(api.finish); }}>
@@ -57,7 +62,8 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
             </button>
           </div>
         </div>
-        <LiveScope active={recording} />
+        <LiveScope active={recording || previewing} />
+        {previewing && <p className="small muted">Vista previa para revisar electrodos y ganancia antes de grabar. «Medir offset» e «Iniciar grabación» la detienen solos.</p>}
         {st.recording && (
           <div className="stats-row">
             <span>Tramas <strong>{st.recording.frames}</strong></span>
