@@ -8,7 +8,7 @@ Protocolo BI2005-EMG-Equipo 4, versión 2.0. Sesión del 25 de noviembre de 2026
 
 Se registraron 295.5 s de EMG en dos canales (vasto lateral en el canal 1 y bíceps femoral en el canal 2) a 2000 Hz por canal. Se perdió el 0.11 % de las tramas y el hueco más largo fue de 130 ms. Las amplitudes se expresan en mV referidos al electrodo, calculados con la ganancia nominal de la cadena de adquisición.
 
-Durante las sentadillas, la señal del canal 1 alcanzó casi todo el rango del ADC (de 1276 a 31360 cuentas, con el punto medio en unas 16 900). Con esas excursiones, una fracción de la señal del canal 1 apareció en el canal 2 por fuga entre canales del ADC multiplexado de la ESP32-C3. Antes de corregirla, la correlación entre canales era de 0.29 en reposo y de 0.99 en las series. Se restó al canal 2 la fuga estimada en ventanas de 0.5 s (k mediana = 0.20, percentil 95 = 0.27), lo que eliminó el 98.2 % de la varianza del canal 2 en la banda EMG. Después de la corrección, la correlación entre canales quedó entre −0.04 y 0.01 en todas las etapas.
+Durante las sentadillas, la señal del canal 1 alcanzó casi todo el rango del ADC (de 1276 a 31360 cuentas, con el punto medio en unas 16 900). Con esas excursiones, una fracción de la señal del canal 1 apareció en el canal 2 por fuga entre canales del ADC multiplexado de la ESP32-C3. Antes de corregirla, la correlación entre canales era de 0.30 en reposo y de 0.99 en las series. Se restó al canal 2 la fuga estimada en ventanas de 0.5 s (k mediana = 0.20, percentil 95 = 0.27), lo que eliminó el 98.2 % de la varianza del canal 2 en la banda EMG. Después de la corrección, la correlación entre canales quedó entre −0.04 y 0.01 en todas las etapas.
 
 Se detectaron 58 repeticiones por los picos de la envolvente del VL: 20, 20 y 18 en las series 1, 2 y 3. Se excluyeron 9: 7 por duración anómala (fuera de ±30 % de la mediana), 1 por saturación y 1 por un hueco en la transmisión. Quedaron 49 repeticiones válidas (19, 15 y 15 por serie). La duración mediana de una repetición fue de 1.97 s.
 
@@ -74,7 +74,7 @@ Se tomaron 7 termogramas de la vista anterior de los muslos (T1 a T7). Las captu
 | T4 después de la CVM | 28.24 | −0.08 | 27.51 | −0.12 | 27.54 | +0.02 |
 | T5 antes de la serie 1 | 27.86 | −0.46 | 27.92 | +0.28 | 27.33 | −0.19 |
 | T6 después de la serie 3 | 28.02 | −0.30 | 27.36 | −0.28 | 27.55 | +0.03 |
-| T7 final del enfriamiento | 27.78 | −0.55 | 27.18 | −0.46 | 27.29 | −0.23 |
+| T7 final del enfriamiento | 27.77 | −0.55 | 27.18 | −0.46 | 27.29 | −0.23 |
 
 La piel sobre el VL no se calentó. Al final de la prueba estaba 0.55 °C más fría que en T1, y el muslo de control bajó casi lo mismo (−0.46 °C). Como ambos muslos cambiaron de forma parecida, el descenso parece general (sala o aclimatación) y no un efecto local del ejercicio. T1 y T2, tomadas en reposo con unos 16 s de diferencia, difirieron como máximo 0.07 °C. Todos los cambios observados están muy por debajo de la exactitud absoluta típica de este tipo de cámaras (±2 °C), así que deben leerse como tendencias.
 
