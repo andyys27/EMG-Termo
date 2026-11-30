@@ -2,7 +2,7 @@
 
 Cada cifra citada en el informe se recalculó desde los resultados de `processed/` de la sesión S01_20261125_133815 (o desde los datos crudos cuando se indica `emg_raw.csv`). Las rutas son relativas a `data/S01_20261125_133815/processed/`.
 
-- Resultados generados el 2026-11-30T07:39:26-06:00 con el commit `cb81856` (cambios sin commit: no), protocolo `BI2005-EMG-E4-v2.0-2026-11-27`.
+- Resultados generados el 2026-11-30T08:31:43-06:00 con el commit `45e5bd8` (cambios sin commit: sí), protocolo `BI2005-EMG-E4-v2.0-2026-11-27`.
 - Para regenerarlos: `python analysis/make_report.py --clean`; para verificar este anexo: `python analysis/check_provenance.py`.
 - Cifras verificadas: 75; con diferencias: 0.
 

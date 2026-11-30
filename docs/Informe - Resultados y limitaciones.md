@@ -108,3 +108,4 @@ Al comparar la temperatura con la activación EMG de la etapa que acababa de ter
     - La exportación original de T1 tenía un error de unos −20 °C y se volvió a exportar.
     - Los cambios medidos (< 0.6 °C) están muy por debajo de la exactitud absoluta típica de este tipo de cámaras.
 11. **ROI de control en la pierna lesionada.** La ROI de control está en el muslo izquierdo, que tiene una lesión de fibrosis y llevaba kinesiotape en la cara lateral del muslo y la rodilla. La lesión puede alterar la perfusión y la temperatura de la piel, y la cinta tiene una emisividad distinta a la de la piel y aísla la zona que cubre. Por eso el muslo izquierdo no es un control ideal del derecho, y la comparación entre el VL y el control debe tomarse con cautela.
+12. **Tiempo de preparación no medido.** No se registró con cronómetro el tiempo de preparación de la sesión, que pide el primer objetivo específico. Solo se tiene la referencia de las pruebas preliminares (7–12 min).

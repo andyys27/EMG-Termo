@@ -4,7 +4,7 @@ El sistema de dos canales diseñado por el equipo permitió identificar en el ti
 
 **Respecto a los objetivos específicos:**
 
-1. **Tiempo de preparación.** [Completar con el tiempo medido con cronómetro en la sesión de S01. Referencia: en las pruebas preliminares, conectar el sistema, preparar la piel y verificar la señal tomó de 7 a 12 min.]
+1. **Tiempo de preparación.** En la sesión de S01 no se registró con cronómetro el tiempo de preparación. Como referencia, en las pruebas preliminares, conectar el sistema, preparar la piel, colocar los electrodos y verificar la señal tomó de 7 a 12 min. Este objetivo queda pendiente de medirse en las siguientes sesiones.
 
 2. **Registro simultáneo de VL y BF.** Se registraron ambos músculos al mismo tiempo durante todo el protocolo (295.5 s a 2000 Hz por canal), con una pérdida de tramas del 0.11 %. Se identificaron 58 repeticiones en las tres series; 49 fueron válidas para el análisis.
 
