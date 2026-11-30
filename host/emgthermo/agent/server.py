@@ -276,6 +276,38 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
             raise HTTPException(404, "Sin vista previa: analiza la termografía primero")
         return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/sessions/{name}/meta", dependencies=[Depends(auth)])
+    def meta_get(name: str):
+        from ..core import session_meta
+
+        active = ctl.session and ctl.session.folder.name == name
+        if active:  # La sesión abierta todavía no ha escrito session.json: leer de memoria
+            m = ctl.session.meta
+            return {g: {k: (m.get(g) or {}).get(k) for k in session_meta.GROUPS[g]} for g in session_meta.GROUPS}
+        if not SESSION_RE.match(name) or not (data_dir / name / "session.json").exists():
+            raise HTTPException(404, "Sesión no encontrada")
+        return session_meta.read(data_dir / name)
+
+    @app.put("/api/sessions/{name}/meta", dependencies=[Depends(auth)])
+    def meta_put(name: str, body: dict):
+        """Datos del participante y condiciones. Funciona con la sesión abierta y con sesiones pasadas."""
+        from ..core import session_meta
+
+        try:
+            if ctl.session and ctl.session.folder.name == name:
+                with ctl.lock:
+                    for g in session_meta.GROUPS:
+                        if g in body:
+                            ctl.session.meta[g] = session_meta.clean(g, body[g] or {})
+                    ctl.session.save()
+                    session_meta.fill_thermal_index(ctl.session.folder, ctl.session.meta.get("conditions") or {})
+                return meta_get(name)
+            if not SESSION_RE.match(name) or not (data_dir / name / "session.json").exists():
+                raise HTTPException(404, "Sesión no encontrada")
+            return session_meta.write(data_dir / name, body)
+        except session_meta.MetaError as e:
+            raise HTTPException(400, str(e)) from e
+
     @app.get("/api/rois", dependencies=[Depends(auth)])
     def rois_get():
         return json.loads((repo / "config" / "thermal_rois.json").read_text())

@@ -82,3 +82,24 @@ def test_thermal_upload_validation(client):
     ok = c.post(f"/api/sessions/{folder.name}/thermal", files={"files": ("nota.txt", b"hola")})
     assert ok.status_code == 200 and ok.json()["saved"] == ["nota.txt"]
     assert c.get("/api/sessions/../etc/thermal").status_code == 404
+
+
+def test_session_meta(client):
+    import json
+
+    c, data, _ = client
+    folder = data / "S97_20260101_000000"
+    (folder / "thermal").mkdir(parents=True)
+    (folder / "emg_raw.csv").write_text("t_us,ch1,ch2,flags,seq\n")
+    (folder / "session.json").write_text(json.dumps({"subject": "S97"}))
+    (folder / "thermal" / "index.csv").write_text("file,jpg,moment,view,t_pc_s,emissivity,t_ambient_c,t_reflected_c,distance_m,humidity_pct,note\nraw/a.csv,,T1,ANT,,,,,,,\n")
+    body = {"participant": {"sex": "Mujer", "age": 21, "evaluated_leg": "Izquierda", "injury": ""},
+            "conditions": {"room_temp_c": 22.5, "humidity_pct": 48, "camera_distance_m": 1.43, "emissivity": 0.98}}
+    r = c.put(f"/api/sessions/{folder.name}/meta", json=body)
+    assert r.status_code == 200, r.text
+    saved = json.loads((folder / "session.json").read_text())
+    assert saved["subject"] == "S97" and saved["participant"]["age"] == 21 and saved["participant"]["injury"] is None
+    assert "22.5" in (folder / "thermal" / "index.csv").read_text()  # condiciones copiadas al índice térmico
+    assert c.put(f"/api/sessions/{folder.name}/meta", json={"participant": {"age": 7}}).status_code == 400
+    assert c.put(f"/api/sessions/{folder.name}/meta", json={"participant": {"sex": "<script>"}}).status_code == 400
+    assert c.get(f"/api/sessions/{folder.name}/meta").json()["conditions"]["humidity_pct"] == 48

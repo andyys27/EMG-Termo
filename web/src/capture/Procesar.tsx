@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, waitJob, type Job, type SessionItem } from "./agent";
+import MetaForm from "./MetaForm";
 
 export default function Procesar({ sessions, act, refresh }: { sessions: SessionItem[]; act: (fn: () => Promise<unknown>) => void; refresh: () => void }) {
   const [sel, setSel] = useState(sessions[0]?.name ?? "");
@@ -34,6 +35,7 @@ export default function Procesar({ sessions, act, refresh }: { sessions: Session
           </div>
         )}
       </div>
+      {sel && <MetaForm session={sel} act={act} />}
     </div>
   );
 }

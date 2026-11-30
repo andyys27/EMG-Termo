@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { api, type Status } from "./agent";
 import LiveScope from "./LiveScope";
+import MetaForm from "./MetaForm";
 import { buildSteps, progress, STAGE_LABEL } from "./protocol";
 
 const fmtT = (s = 0) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -112,6 +113,8 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
           </div>
         </details>
       </div>
+
+      {st.session && <MetaForm session={st.session} act={act} />}
 
       <div className="card">
         <h3>Eventos</h3>

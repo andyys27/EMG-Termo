@@ -5,7 +5,11 @@ import type { Box } from "../types";
 export const MUSCLE_COLOR: Record<string, string> = { VL: "var(--s1)", BF: "var(--s2)" };
 export const MUSCLE_NAME: Record<string, string> = { VL: "Vasto lateral", BF: "Bíceps femoral" };
 export const ROI_COLOR: Record<string, string> = { VL: "var(--s1)", control: "var(--s2)", rodilla: "var(--s3)" };
-export const ROI_NAME: Record<string, string> = { VL: "VL (pierna derecha)", control: "Control (pierna izquierda)", rodilla: "Rodilla derecha" };
+/** Nombre de cada ROI con el lado del cuerpo, según la pierna evaluada del participante. */
+export const roiName = (roi: string, evaluated = "Derecha") => {
+  const ev = evaluated.toLowerCase(), other = ev === "derecha" ? "izquierda" : "derecha";
+  return ({ VL: `VL (pierna ${ev})`, control: `Control (pierna ${other})`, rodilla: `Rodilla ${ev}` } as Record<string, string>)[roi] ?? roi;
+};
 export const SERIES_COLOR: Record<string, string> = { "1": "var(--ord1)", "2": "var(--ord2)", "3": "var(--ord3)" };
 export const PHASE_NAME: Record<string, string> = { inicio: "Inicio", pico: "Pico", recuperacion: "Recuperación" };
 export const PHASE_FILL: Record<string, string> = { inicio: "var(--ph-inicio)", pico: "var(--ph-pico)", recuperacion: "var(--ph-rec)" };

@@ -62,6 +62,11 @@ export interface Capture { file: string; jpg: string | null; moment: string; vie
 export interface Job { id: string; label: string; state: "running" | "done" | "error"; log: string }
 export interface Roi { name: string; type: string; x?: number; y?: number; w?: number; h?: number; _comment?: string }
 
+export interface Meta {
+  participant: { sex: string | null; age: number | null; evaluated_leg: string | null; injury: string | null; notes: string | null };
+  conditions: { room_temp_c: number | null; humidity_pct: number | null; camera_distance_m: number | null; emissivity: number | null; reflected_temp_c: number | null; notes: string | null };
+}
+
 export const api = {
   auth: () => call<{ ok: boolean }>("GET", "/api/auth"),
   status: () => call<Status>("GET", "/api/status"),
@@ -74,6 +79,8 @@ export const api = {
   event: (name: string, detail = "") => call<Status>("POST", "/api/event", { name, detail }),
   finish: () => call<Status>("POST", "/api/finish"),
   sessions: () => call<SessionItem[]>("GET", "/api/sessions"),
+  meta: (s: string) => call<Meta>("GET", `/api/sessions/${encodeURIComponent(s)}/meta`),
+  saveMeta: (s: string, m: Partial<Meta>) => call<Meta>("PUT", `/api/sessions/${encodeURIComponent(s)}/meta`, m),
   thermal: (s: string) => call<{ captures: Capture[]; moments: string[]; views: string[] }>("GET", `/api/sessions/${encodeURIComponent(s)}/thermal`),
   upload: (s: string, files: File[]) => {
     const fd = new FormData();

@@ -9,7 +9,7 @@ import Termografia from "./sections/Termografia";
 import Limitaciones from "./sections/Limitaciones";
 import { Hero, Question } from "./sections/Story";
 import Captura from "./capture/Captura";
-import { fmt } from "./components/ui";
+import { answers, result } from "./answers";
 
 const PAGES = [
   { id: "inicio", label: "Inicio" },
@@ -79,7 +79,7 @@ export default function App() {
   }, [page]);
 
   const d = data;
-  const stage = (id: string) => d?.stages.find((x) => x.id === id)?.muscles.VL.rms_mv;
+  const ans = d ? answers(d) : null;
   return (
     <div className="app">
       <header className="top">
@@ -101,7 +101,7 @@ export default function App() {
         <>
           {error && <p role="alert">{error}</p>}
           {!d && !error && <p className="muted">Cargando…</p>}
-          {d && (
+          {d && ans && (
             <main key={page}>
               {page === "inicio" && (
                 <>
@@ -119,16 +119,16 @@ export default function App() {
                   <PageIntro eyebrow="Preguntas 01–04" title={<>Actividad <em className="hl">muscular</em></>}
                     lead={`Electromiografía del vasto lateral y del bíceps femoral durante ${d.reps.total} repeticiones (${d.reps.valid} válidas).`} />
                   <Linea s={d} />
-                  <Question n={1} q={<>¿El vasto lateral se activa más en el <em className="hl">pico</em> de la sentadilla?</>} result={d.hypotheses[0].result}
-                    answer={<>Sí. En el pico llega al {fmt(d.phase_box.VL.todas.pico.mean, 1)} % de su referencia, contra {fmt(d.phase_box.VL.todas.inicio.mean, 1)} % al inicio y {fmt(d.phase_box.VL.todas.recuperacion.mean, 1)} % en la recuperación.</>} />
-                  <Question n={2} q={<>¿El bíceps femoral trabaja <em className="hl">menos</em>, como estabilizador?</>} result={d.hypotheses[1].result}
-                    answer={<>Sí en amplitud: {fmt(d.phase_mv.BF.pico, 3)} mV en el pico frente a {fmt(d.phase_mv.VL.pico, 3)} mV del vasto lateral, con su máximo en la misma fase.</>} />
+                  <Question n={1} q={<>¿El vasto lateral se activa más en el <em className="hl">pico</em> de la sentadilla?</>} result={result(d, "vl_pico")}
+                    answer={ans.vl_pico} />
+                  <Question n={2} q={<>¿El bíceps femoral trabaja <em className="hl">menos</em>, como estabilizador?</>} result={result(d, "bf_menor")}
+                    answer={ans.bf_menor} />
                   <Fases s={d} />
-                  <Question n={3} q={<>¿Aparece <em className="hl">fatiga</em> de una serie a otra?</>} result={d.hypotheses[3].result}
-                    answer={<>No. La frecuencia mediana del vasto lateral fue {d.fatigue.VL.map((f) => fmt(f.mean, 1)).join(" → ")} Hz: prácticamente igual en las tres series.</>} />
+                  <Question n={3} q={<>¿Aparece <em className="hl">fatiga</em> de una serie a otra?</>} result={result(d, "fatiga_vl")}
+                    answer={ans.fatiga_vl} />
                   <Fatiga s={d} />
-                  <Question n={4} q={<>¿La actividad <em className="hl">vuelve</em> al reposo al terminar?</>} result={d.hypotheses[4].result}
-                    answer={<>Sí. En el enfriamiento el vasto lateral bajó a {fmt(stage("RECOVERY"), 3)} mV, cerca de los {fmt(stage("REST"), 3)} mV del reposo.</>} />
+                  <Question n={4} q={<>¿La actividad <em className="hl">vuelve</em> al reposo al terminar?</>} result={result(d, "reposo_vl")}
+                    answer={ans.reposo_vl} />
                   <Etapas s={d} />
                 </>
               )}
@@ -136,8 +136,8 @@ export default function App() {
                 <>
                   <PageIntro eyebrow="Pregunta 05" title={<><em className="hl">Temperatura</em> de la piel</>}
                     lead="Termografía infrarroja de la vista anterior de los muslos antes y después de cada etapa." />
-                  <Question n={5} q={<>¿La piel sobre el vasto lateral se <em className="hl">calienta</em>?</>} result={d.hypotheses[6].result}
-                    answer={<>No. Se enfrió {fmt(Math.abs(d.thermal.moments.at(-1)!.roi.VL.delta), 2)} °C, casi igual que el muslo de control: un cambio general, no local.</>} />
+                  <Question n={5} q={<>¿La piel sobre el vasto lateral se <em className="hl">calienta</em>?</>} result={result(d, "piel_vl")}
+                    answer={ans.piel_vl} />
                   <Termografia s={d} />
                 </>
               )}

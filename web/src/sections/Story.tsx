@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Session } from "../types";
 import { StatusBadge, fmt } from "../components/ui";
+import { answers } from "../answers";
 
 /** Portada: la pregunta del estudio, la respuesta corta y tres cifras clave. */
 export function Hero({ s }: { s: Session }) {
@@ -16,10 +17,7 @@ export function Hero({ s }: { s: Session }) {
     <section className="hero" aria-labelledby="hero-title">
       <span className="chip"><span className="live" aria-hidden="true" />Sujeto {s.subject} · {s.date} · {s.reps.valid} repeticiones válidas</span>
       <h2 id="hero-title">¿Se puede ver <em className="hl">cuándo</em> y <em className="hl">cuánto</em> trabaja cada músculo en una sentadilla?</h2>
-      <p className="hero-answer">
-        Sí para el vasto lateral: su activación sigue con claridad las fases de cada repetición. El bíceps femoral se
-        activa mucho menos, no se detectó fatiga y la temperatura de la piel no reflejó el ejercicio.
-      </p>
+      <p className="hero-answer">{answers(s).hero}</p>
       <div className="facts">
         {facts.map((f) => (
           <div className="fact" key={f.text}><div className="fact-value">{f.value}</div><div className="fact-text">{f.text}</div></div>

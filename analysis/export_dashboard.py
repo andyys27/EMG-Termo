@@ -21,7 +21,7 @@ import pandas as pd
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "host"))
 
-from emgthermo.core import layout  # noqa: E402
+from emgthermo.core import layout, session_meta  # noqa: E402
 from emgthermo.processing.report import _emg_findings, _thermal_findings  # noqa: E402
 
 OUT = REPO / "web" / "public" / "data"
@@ -59,8 +59,32 @@ def box(values) -> dict:
             "values": [r(x, 2) for x in v]}
 
 
-def limitations() -> list[dict]:
-    txt = (REPO / "docs" / "Informe - Resultados y limitaciones.md").read_text().split("## Limitaciones", 1)[1]
+def hypothesis_id(text: str) -> str:
+    """Identificador estable de cada hipótesis, para que la página no dependa del orden."""
+    t = text.lower()
+    rules = [("pico", "vl_pico"), ("co-contracción", "bf_menor"), ("mdf del vl", "fatiga_vl"),
+             ("mdf del bf", "fatiga_bf"), ("rms del vl regresa", "reposo_vl"), ("rms del bf regresa", "reposo_bf"),
+             ("piel", "piel_vl")]
+    return next((i for k, i in rules if k in t), re.sub(r"\W+", "_", t)[:30])
+
+
+def notices(session: Path, ev: pd.DataFrame, scale_measured: bool) -> list[str]:
+    out = []
+    if ev["detail"].astype(str).str.contains("reconstruido").any():
+        out.append("Marcas de etapas y termogramas reconstruidas después de la sesión a partir del EMG")
+    if not scale_measured:
+        out.append("Amplitudes en mV con escala nominal (sin calibración del ADC)")
+    out.append("Resultados descriptivos de un participante")
+    return out
+
+
+def limitations(subject: str) -> list[dict]:
+    """Limitaciones redactadas en el informe. Solo aplican al sujeto del que trata ese informe."""
+    doc = REPO / "docs" / "Informe - Resultados y limitaciones.md"
+    metodos = REPO / "docs" / "Informe - Métodos.md"
+    if not doc.exists() or not metodos.exists() or f"(código {subject})" not in metodos.read_text():
+        return []
+    txt = doc.read_text().split("## Limitaciones", 1)[1]
     items = re.split(r"\n(?=\d+\. )", txt.strip())
     out = []
     for it in items:
@@ -158,20 +182,21 @@ def export(session: Path) -> dict:
                          "mdf_hz": r(x.mdf_hz, 1)} for x in integ.itertuples()],
     }
 
-    hyp = [{"text": h[0], "result": h[1], "data": h[2]} for h in (E.get("hyp", []) + T.get("hyp", []))]
+    hyp = [{"id": hypothesis_id(h[0]), "text": h[0], "result": h[1], "data": h[2]}
+           for h in (E.get("hyp", []) + T.get("hyp", []))]
+    pmeta = session_meta.read(session)
+    subject = sess_meta.get("subject", session.name.split("_")[0])
     excl = reps.loc[~reps["valid"], "exclusion"].fillna("").str.split(";").explode().value_counts()
     xt = meta.get("crosstalk", {}).get("ch2_from_ch1", {})
     data = {
-        "subject": sess_meta.get("subject", session.name.split("_")[0]),
+        "subject": subject,
         "date": str(sess_meta.get("created", ""))[:10],
         "protocol_version": meta.get("protocol_version"),
         "generated": man.get("generated"),
         "commit": (man.get("git", {}).get("commit") or "")[:7],
-        "participant": {"sex": "Mujer", "age": 20, "leg": "Derecha",
-                        "note": "Pierna izquierda con lesión de fibrosis y kinesiotape (control térmico)"},
-        "notice": ["Marcas de etapas y termogramas reconstruidas después de la sesión a partir del EMG",
-                   "Amplitudes en mV con escala nominal (sin calibración del ADC)",
-                   "Un solo sujeto: resultados descriptivos"],
+        "participant": pmeta["participant"],
+        "conditions": pmeta["conditions"],
+        "notice": notices(session, ev, bool(qc.get("scale_measured"))),
         "qc": {"verdict": qc.get("verdict"), "duration_s": r(qc.get("duration_s"), 1),
                "loss_pct": r(qc["checks"]["packet_loss_pct"]["value"], 2),
                "max_gap_ms": r(qc["checks"]["max_gap_ms"]["value"], 0), "fs_hz": sess_meta.get("fs_hz"),
@@ -199,7 +224,7 @@ def export(session: Path) -> dict:
         "thermal": thermal,
         "hypotheses": hyp,
         "observations": (E.get("obs", []) + T.get("obs", [])),
-        "limitations": limitations(),
+        "limitations": limitations(subject),
         "params": {"band_hz": meta.get("band_hz"), "rms_window_ms": 500, "rms_overlap": 0.5, "envelope_hz": 3,
                    "onset": "media + 3 DE del reposo, ≥ 25 ms, envolvente a 10 Hz",
                    "segmentation": meta.get("segmentation"), "exclusion": "saturación, hueco > 20 ms, duración ±30 %",

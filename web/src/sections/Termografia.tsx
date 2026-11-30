@@ -1,29 +1,33 @@
 import { CartesianGrid, ComposedChart, LabelList, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import type { Session } from "../types";
-import { AXIS, Card, GRID, Legend, ROI_COLOR, ROI_NAME, TableView, Tip, fmt, signed } from "../components/ui";
+import { AXIS, Card, GRID, Legend, ROI_COLOR, roiName, TableView, Tip, fmt, signed } from "../components/ui";
+import { legs } from "../answers";
 
-/** Esquema de las ROI sobre unos muslos estilizados (no es la imagen térmica de la participante). */
-function RoiSketch({ rois }: { rois: string[] }) {
+/** Esquema de las ROI sobre unos muslos estilizados (no es la imagen térmica del participante).
+ *  Vista anterior: la pierna derecha del participante queda a la izquierda del dibujo. */
+function RoiSketch({ rois, evaluated }: { rois: string[]; evaluated: string }) {
   const thigh = (cx: number) => `M${cx - 46},20 L${cx + 46},20 L${cx + 30},190 Q${cx},210 ${cx - 30},190 Z`;
+  const evRight = evaluated === "Derecha";
+  const ex = evRight ? 85 : 215, cx = evRight ? 215 : 85; // centro del muslo evaluado y del control en el dibujo
+  const side = evRight ? -1 : 1; // electrodos del VL en la cara lateral (hacia afuera del dibujo)
   return (
     <svg viewBox="0 0 300 220" width="100%" style={{ maxWidth: 300 }} role="img" aria-label="Esquema de ubicación de las ROI">
       <path d={thigh(85)} fill="var(--surface-2)" stroke="var(--axis)" />
       <path d={thigh(215)} fill="var(--surface-2)" stroke="var(--axis)" />
-      <text x={85} y={14} textAnchor="middle" fontSize={11} fill="var(--ink-2)">Derecha (evaluada)</text>
-      <text x={215} y={14} textAnchor="middle" fontSize={11} fill="var(--ink-2)">Izquierda (lesión)</text>
-      <rect x={44} y={50} width={8} height={60} rx={2} fill="var(--ink-2)" opacity={0.5} />
-      <text x={48} y={124} fontSize={10} textAnchor="middle" fill="var(--ink-2)">electrodos</text>
-      {rois.includes("VL") && <rect x={55} y={50} width={24} height={60} rx={3} fill={ROI_COLOR.VL} fillOpacity={0.25} stroke={ROI_COLOR.VL} strokeWidth={2} />}
-      {rois.includes("rodilla") && <rect x={62} y={150} width={26} height={30} rx={3} fill={ROI_COLOR.rodilla} fillOpacity={0.25} stroke={ROI_COLOR.rodilla} strokeWidth={2} />}
-      {rois.includes("control") && <rect x={205} y={50} width={24} height={60} rx={3} fill={ROI_COLOR.control} fillOpacity={0.25} stroke={ROI_COLOR.control} strokeWidth={2} />}
-      <rect x={249} y={40} width={8} height={150} rx={2} fill="var(--ink-2)" opacity={0.25} />
-      <text x={262} y={120} fontSize={10} fill="var(--ink-2)" transform="rotate(90 262 120)">kinesiotape</text>
+      <text x={85} y={14} textAnchor="middle" fontSize={11} fill="var(--ink-2)">Derecha{evRight ? " (evaluada)" : " (control)"}</text>
+      <text x={215} y={14} textAnchor="middle" fontSize={11} fill="var(--ink-2)">Izquierda{evRight ? " (control)" : " (evaluada)"}</text>
+      <rect x={ex + side * 37 - 4} y={50} width={8} height={60} rx={2} fill="var(--ink-2)" opacity={0.5} />
+      <text x={ex + side * 37} y={124} fontSize={10} textAnchor="middle" fill="var(--ink-2)">electrodos</text>
+      {rois.includes("VL") && <rect x={ex + side * 18 - 12} y={50} width={24} height={60} rx={3} fill={ROI_COLOR.VL} fillOpacity={0.25} stroke={ROI_COLOR.VL} strokeWidth={2} />}
+      {rois.includes("rodilla") && <rect x={ex - 13} y={150} width={26} height={30} rx={3} fill={ROI_COLOR.rodilla} fillOpacity={0.25} stroke={ROI_COLOR.rodilla} strokeWidth={2} />}
+      {rois.includes("control") && <rect x={cx - side * 18 - 12} y={50} width={24} height={60} rx={3} fill={ROI_COLOR.control} fillOpacity={0.25} stroke={ROI_COLOR.control} strokeWidth={2} />}
     </svg>
   );
 }
 
 export default function Termografia({ s }: { s: Session }) {
   const th = s.thermal;
+  const lg = legs(s);
   const rows = th.moments.map((mo) => ({ id: mo.id, ...Object.fromEntries(th.rois.map((r) => [r, mo.roi[r].delta])) }));
   const rep = th.repeatability_c;
   const integ = th.integration.filter((x) => x.pct !== null);
@@ -33,13 +37,13 @@ export default function Termografia({ s }: { s: Session }) {
       <p className="lead">Siete termogramas de la vista anterior, alineados entre sí. Se muestra el cambio de temperatura (ΔT) de cada ROI respecto a {th.reference}; las imágenes térmicas no se publican.</p>
       <div className="grid2">
         <Card title="ΔT por ROI" subtitle={`Cambio de la temperatura media respecto a ${th.reference} (°C). Banda gris: ± ${fmt(rep, 2)} °C, diferencia entre dos capturas en reposo (T1–T2)`}>
-          <Legend items={th.rois.map((r) => ({ name: ROI_NAME[r] || r, color: ROI_COLOR[r], kind: "line" as const }))} />
+          <Legend items={th.rois.map((r) => ({ name: roiName(r, lg.evaluated), color: ROI_COLOR[r], kind: "line" as const }))} />
           <ResponsiveContainer width="100%" height={250}>
             <ComposedChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
               <ReferenceArea y1={-rep} y2={rep} fill="var(--surface-2)" fillOpacity={1} ifOverflow="hidden" />
               <CartesianGrid {...GRID} />
               <XAxis dataKey="id" {...AXIS} />
-              <YAxis {...AXIS} width={52} domain={[-0.8, 0.4]} ticks={[-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4]} tickFormatter={(v) => `${fmt(v, 1)} °C`} />
+              <YAxis {...AXIS} width={64} domain={[-0.8, 0.4]} ticks={[-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4]} tickFormatter={(v) => `${fmt(v, 1)} °C`} />
               <ReferenceLine y={0} stroke="var(--axis)" />
               <Tooltip cursor={{ stroke: "var(--ink-2)", strokeWidth: 1 }} content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
@@ -56,9 +60,10 @@ export default function Termografia({ s }: { s: Session }) {
           <TableView head={["Momento", "Cuándo", ...th.rois.flatMap((r) => [`${r} (°C)`, `ΔT ${r}`]), "Corrimiento (px)"]} numeric={[2, 3, 4, 5, 6, 7]}
             rows={th.moments.map((mo) => [mo.id, mo.when, ...th.rois.flatMap((r) => [fmt(mo.roi[r].mean, 2), signed(mo.roi[r].delta, 2)]), `${mo.shift_px[0]}, ${mo.shift_px[1]}`])} />
         </Card>
-        <Card title="Ubicación de las ROI" subtitle="Esquema, no a escala. La pierna derecha se evaluó con EMG; la izquierda (lesión de fibrosis, con kinesiotape) es el control térmico">
-          <div style={{ display: "flex", justifyContent: "center" }}><RoiSketch rois={th.rois} /></div>
-          <p className="small muted">El control está en la pierna lesionada y parcialmente cubierta por cinta, así que no es un control ideal. Los cambios observados (&lt; 0.6 °C) están por debajo de la exactitud absoluta típica de la cámara: se leen como tendencias.</p>
+        <Card title="Ubicación de las ROI" subtitle={`Esquema, no a escala. Se evaluó con EMG la pierna ${lg.evaluated.toLowerCase()}; la ${lg.control.toLowerCase()} es el control térmico.`}>
+          <div style={{ display: "flex", justifyContent: "center" }}><RoiSketch rois={th.rois} evaluated={lg.evaluated} /></div>
+          {lg.injury && <p className="small muted">Nota del participante: {lg.injury}. Si la pierna de control tiene una lesión o está cubierta, no es un control ideal.</p>}
+          <p className="small muted">Los cambios menores a la exactitud absoluta de la cámara (típicamente ±2 °C) se leen como tendencias dentro de la sesión.</p>
         </Card>
       </div>
       <div style={{ marginTop: 16 }}>
@@ -68,7 +73,7 @@ export default function Termografia({ s }: { s: Session }) {
               <CartesianGrid {...GRID} vertical />
               <XAxis dataKey="pct" type="number" {...AXIS} domain={[0, 45]} tickFormatter={(v) => `${v} %`}
                 label={{ value: "RMS del VL en la etapa previa (% ref.)", position: "insideBottom", offset: 0, fill: "var(--ink-2)", fontSize: 12 }} height={44} />
-              <YAxis dataKey="delta" type="number" {...AXIS} width={56} domain={[-0.8, 0.4]} ticks={[-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4]} tickFormatter={(v) => `${fmt(v, 1)} °C`} />
+              <YAxis dataKey="delta" type="number" {...AXIS} width={64} domain={[-0.8, 0.4]} ticks={[-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4]} tickFormatter={(v) => `${fmt(v, 1)} °C`} />
               <ReferenceLine y={0} stroke="var(--axis)" />
               <Tooltip cursor={false} content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;

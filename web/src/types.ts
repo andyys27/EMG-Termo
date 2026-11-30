@@ -7,7 +7,8 @@ export interface FatigueSeries { series: number; mean: number; sd: number; slope
 export interface Moment { id: string; when: string; t: number | null; shift_px: [number, number]; align_peak: number; skin_mean_c: number; roi: Record<string, { mean: number; delta: number }> }
 export interface Session {
   subject: string; date: string; protocol_version: string; generated: string; commit: string;
-  participant: { sex: string; age: number; leg: string; note: string };
+  participant: { sex: string | null; age: number | null; evaluated_leg: string | null; injury: string | null; notes: string | null };
+  conditions: { room_temp_c: number | null; humidity_pct: number | null; camera_distance_m: number | null; emissivity: number | null; reflected_temp_c: number | null; notes: string | null };
   notice: string[];
   qc: { verdict: string; duration_s: number; loss_pct: number; max_gap_ms: number; fs_hz: number; n_ch: number };
   reps: { total: number; valid: number; by_series: { series: number; total: number; valid: number; median_s: number }[]; excluded: Record<string, number>; median_duration_s: number };
@@ -25,7 +26,7 @@ export interface Session {
   onset: Record<string, Record<string, number>>;
   thermal: { reference: string; rois: string[]; moments: Moment[]; repeatability_c: number;
     integration: { moment: string; stage: string | null; delta: number; rms_mv: number | null; pct: number | null; mdf_hz: number | null }[] };
-  hypotheses: { text: string; result: string; data: string }[];
+  hypotheses: { id: string; text: string; result: string; data: string }[];
   observations: string[];
   limitations: { title: string; text: string }[];
   params: Record<string, string | number | number[]>;
