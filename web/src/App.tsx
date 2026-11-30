@@ -9,6 +9,7 @@ import Termografia from "./sections/Termografia";
 import Limitaciones from "./sections/Limitaciones";
 import { Hero, Question } from "./sections/Story";
 import Captura from "./capture/Captura";
+import Analizar from "./thermo/Analizar";
 import { answers, result } from "./answers";
 
 const PAGES = [
@@ -16,9 +17,12 @@ const PAGES = [
   { id: "emg", label: "Actividad muscular" },
   { id: "termografia", label: "Temperatura" },
   { id: "metodo", label: "Método y límites" },
+  { id: "analizar", label: "Analizar" },
   { id: "captura", label: "Captura" },
 ] as const;
 type PageId = (typeof PAGES)[number]["id"];
+/** Páginas que no dependen de la sesión publicada (S01…). */
+const TOOLS: PageId[] = ["analizar", "captura"];
 
 const readHash = (): PageId => {
   const id = location.hash.replace(/^#\/?/, "") as PageId;
@@ -31,7 +35,7 @@ function PageNav({ page }: { page: PageId }) {
   return (
     <nav className="page-nav" aria-label="Páginas anterior y siguiente">
       {prev ? <a href={`#/${prev.id}`} className="pn prev"><span className="label">Anterior</span>{prev.label}</a> : <span />}
-      {next && next.id !== "captura" ? <a href={`#/${next.id}`} className="pn next"><span className="label">Siguiente</span>{next.label}</a> : <span />}
+      {next && !TOOLS.includes(next.id) ? <a href={`#/${next.id}`} className="pn next"><span className="label">Siguiente</span>{next.label}</a> : <span />}
     </nav>
   );
 }
@@ -90,14 +94,14 @@ export default function App() {
               className={p.id === "captura" ? "tab-capture" : undefined}>{p.label}</a>
           ))}
         </nav>
-        {index.length > 1 && page !== "captura" && (
+        {index.length > 1 && !TOOLS.includes(page) && (
           <select className="btn" value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Sesión">
             {index.map((x) => <option key={x.subject} value={x.subject}>{x.subject} · {x.date}</option>)}
           </select>
         )}
       </header>
 
-      {page === "captura" ? <main><Captura /></main> : (
+      {page === "captura" ? <main><Captura /></main> : page === "analizar" ? <main><Analizar /></main> : (
         <>
           {error && <p role="alert">{error}</p>}
           {!d && !error && <p className="muted">Cargando…</p>}
