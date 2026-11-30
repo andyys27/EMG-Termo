@@ -17,13 +17,12 @@ import yaml
 
 from ..core.acquisition import Acquisition
 from ..core.node import NodeControl, NodeError
+from ..core import protocols
 from ..core.protocol import FrameError, decode_frame, flag_names
 from ..core.session import Session
 from ..hardware.circuit_model import CircuitModel
 
-STAGES = ["REST", "MVC", "PAUSA", "SERIE_1", "SERIE_2", "SERIE_3", "RECOVERY"]
-THERMAL = [f"THERMAL_T{k}" for k in range(1, 8)]
-SINGLES = ["ELECTRODES_PLACED", "ACTIVITY_OBSERVED", "NOTE"]
+SINGLES = ["ELECTRODES_PLACED", "ACTIVITY_OBSERVED", "NOTE", "MARK"]
 
 
 class AgentError(RuntimeError):
@@ -115,7 +114,8 @@ class Controller:
     def __init__(self, repo: Path, data_dir: Path):
         self.repo, self.data_dir = Path(repo), Path(data_dir)
         self.devices = yaml.safe_load((self.repo / "config" / "devices.yaml").read_text())
-        self.protocol = yaml.safe_load((self.repo / "config" / "protocol_squat.yaml").read_text())
+        self.library = protocols.default_library(self.repo)
+        self.template: dict | None = None  # Plantilla de la sesión abierta
         self.lock = threading.RLock()
         self.session: Session | None = None
         self.node: NodeControl | None = None
@@ -141,18 +141,14 @@ class Controller:
     def status(self) -> dict:
         with self.lock:
             s = self.session
-            out = {"phase": self.phase, "finished": self.finished,
-                   "stages": [{"event": st["event"], "name": st["name"], "duration_s": st["duration_s"]}
-                              for st in self.protocol.get("stages", [])],
-                   "thermal_moments": [{"event": m["event"], "name": m["name"], "when": m.get("when", "")}
-                                       for m in self.protocol.get("thermal", {}).get("moments", [])]}
+            out = {"phase": self.phase, "finished": self.finished}
             if not s:
                 return out
             now = time.time()
             out.update(previewing=self.previewing, session=s.folder.name, subject=s.subject, elapsed_s=round(now - s.t0_pc_us / 1e6, 1),
                        device=self.hello, simulated=bool(self.sim), open={k: round(now - v, 1) for k, v in self.open.items()},
                        events=[{"t_s": round(t - s.t0_pc_us / 1e6, 2), "event": e, "detail": d} for t, e, d in s.events[-60:]],
-                       armed=bool(s.meta.get("arm_history")))
+                       armed=bool(s.meta.get("arm_history")), protocol=self.template)
             if self.acq and self.acq.running:
                 r = self.acq.recording()
                 out["recording"] = {k: r.get(k) for k in ("frames", "lost_frames", "loss_pct", "max_gap_ms", "bad_frames")}
@@ -167,10 +163,15 @@ class Controller:
             return out
 
     # --- acciones ------------------------------------------------------------------------------------
-    def connect(self, subject: str, host: str | None = None, port: int = 5006, sim: bool = False) -> dict:
+    def connect(self, subject: str, host: str | None = None, port: int = 5006, sim: bool = False,
+                protocol: str = protocols.FREE_ID) -> dict:
         with self.lock:
             if self.session:
                 raise AgentError("Ya hay una sesión abierta: termínala antes de conectar otra")
+            try:
+                template = self.library.get(protocol)
+            except protocols.ProtocolError as e:
+                raise AgentError(str(e)) from e
             if sim:
                 from ..tools.simulate_device import SimNode
 
@@ -195,8 +196,9 @@ class Controller:
             session.event("SYSTEM_CONNECTED", f"{hello.get('fw')} {hello.get('ver')}", quiet=True)
             session.meta.update(device_info=hello, host=host, protocol_version=hello.get("proto"),
                                 fs_hz=hello.get("fs_hz"), os_factor=hello.get("os"), n_ch=hello.get("n_ch"),
-                                simulated=sim, launcher="agent")
+                                simulated=sim, launcher="agent", protocol_template=template)
             self.session, self.node, self.hello, self.finished = session, node, hello, None
+            self.template = template
             return self.status()
 
     def preview_start(self) -> dict:
@@ -271,7 +273,12 @@ class Controller:
     def event(self, name: str, detail: str = "") -> dict:
         with self.lock:
             self._need("connected", "recording")
-            if name not in THERMAL + SINGLES:
+            if name.startswith("THERMAL_"):
+                try:
+                    protocols.check_moment(name[len("THERMAL_"):])
+                except protocols.ProtocolError as e:
+                    raise AgentError(str(e)) from e
+            elif name not in SINGLES:
                 raise AgentError(f"Evento no permitido: {name}")
             self.session.event(name, detail[:200], quiet=True)
             return self.status()
@@ -279,8 +286,10 @@ class Controller:
     def toggle(self, stage: str) -> dict:
         with self.lock:
             self._need("recording")
-            if stage not in STAGES:
-                raise AgentError(f"Etapa desconocida: {stage}")
+            try:  # El protocolo guía, no restringe: se admite cualquier etapa con nombre válido
+                stage = protocols.check_event(stage)
+            except protocols.ProtocolError as e:
+                raise AgentError(str(e)) from e
             if stage in self.open:
                 self.open.pop(stage)
                 self.session.event(f"{stage}_END", quiet=True)
@@ -323,7 +332,7 @@ class Controller:
                     qc = f"QC falló: {e}"
             self.finished = {"session": s.folder.name, "recorded": bool(self.acq),
                              "recording": s.meta.get("recording"), "qc": qc}
-            self.session = self.node = self.hello = self.acq = self.live = None
+            self.session = self.node = self.hello = self.acq = self.live = self.template = None
             return self.status()
 
     def shutdown(self) -> None:

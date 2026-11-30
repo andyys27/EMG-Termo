@@ -1,0 +1,13 @@
+# Plantilla genérica: una tarea con línea base y recuperación, termograma antes y después.
+id: antes_despues
+name: Antes / tarea / después
+description: Reposo, una tarea de duración libre y recuperación; termogramas antes y después de la tarea. Sirve para cualquier ejercicio.
+builtin: true
+stages:
+  - { event: REST,     label: Reposo,       duration_s: 30,  role: rest }
+  - { event: TAREA,    label: Tarea,        duration_s: null, role: task }
+  - { event: RECOVERY, label: Recuperación, duration_s: 60,  role: recovery }
+thermal:
+  - { name: PRE,  when: antes de la tarea,     at: { stage: TAREA,    pos: before } }
+  - { name: POST, when: después de la tarea,   at: { stage: TAREA,    pos: after } }
+  - { name: FIN,  when: al final de la recuperación, at: { stage: RECOVERY, pos: after } }

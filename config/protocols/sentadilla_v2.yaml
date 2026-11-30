@@ -1,0 +1,24 @@
+# Plantilla de captura del protocolo BI2005-EMG-E4 v2.0. Los parámetros de procesamiento siguen en
+# config/protocol_squat.yaml; aquí solo está la secuencia que guía la captura.
+id: sentadilla_v2
+name: Sentadilla parcial (protocolo v2.0)
+description: Reposo, CVM y 3 series de 20 sentadillas a 90° con descansos; 7 termogramas de la vista anterior.
+builtin: true
+stages:
+  - { event: REST,     label: Reposo,       duration_s: 15, role: rest }
+  - { event: MVC,      label: CVM,          duration_s: 15, role: mvc }
+  - { event: PAUSA,    label: Descanso,     duration_s: 15, role: pause }
+  - { event: SERIE_1,  label: Serie 1,      duration_s: 35, role: task, max_reps: 20 }
+  - { event: PAUSA,    label: Descanso,     duration_s: 15, role: pause }
+  - { event: SERIE_2,  label: Serie 2,      duration_s: 35, role: task, max_reps: 20 }
+  - { event: PAUSA,    label: Descanso,     duration_s: 15, role: pause }
+  - { event: SERIE_3,  label: Serie 3,      duration_s: 35, role: task, max_reps: 20 }
+  - { event: RECOVERY, label: Enfriamiento, duration_s: 15, role: recovery }
+thermal:
+  - { name: T1, when: antes del reposo inicial,  at: { stage: REST,     pos: before } }
+  - { name: T2, when: después del reposo inicial, at: { stage: REST,    pos: after } }
+  - { name: T3, when: antes de la CVM,           at: { stage: MVC,      pos: before } }
+  - { name: T4, when: después de la CVM,         at: { stage: MVC,      pos: after } }
+  - { name: T5, when: antes de la serie 1,       at: { stage: SERIE_1,  pos: before } }
+  - { name: T6, when: después de la serie 3,     at: { stage: SERIE_3,  pos: after } }
+  - { name: T7, when: al final del enfriamiento, at: { stage: RECOVERY, pos: after } }

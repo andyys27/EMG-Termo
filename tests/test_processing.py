@@ -129,3 +129,17 @@ def test_onset_not_measurable_when_window_starts_active():
     assert detect_onset_status(t, quiet_then_active, 5.0, 0.0, 2.0) == (pytest.approx(0.801, abs=1e-3), "ok")
     assert detect_onset_status(t, np.full_like(t, 10.0), 5.0, 0.0, 2.0) == (None, "activo_al_inicio")
     assert detect_onset_status(t, np.zeros_like(t), 5.0, 0.0, 2.0) == (None, "sin_cruce")
+
+
+def test_stage_roles_from_template():
+    from types import SimpleNamespace
+
+    from emgthermo.processing.pipeline import _is_task, _stage_roles
+
+    tpl = {"stages": [{"event": "BASE", "role": "rest"}, {"event": "CARRERA", "role": "task"},
+                      {"event": "FUERZA", "role": "mvc"}]}
+    r = _stage_roles(SimpleNamespace(meta={"protocol_template": tpl}))
+    assert r["rest"] == ["BASE"] and r["mvc"] == ["FUERZA"]
+    assert _is_task("CARRERA#2", r["task"]) and not _is_task("SERIE_1", r["task"])
+    legacy = _stage_roles(SimpleNamespace(meta={}))  # Sesiones sin plantilla (S01)
+    assert _is_task("SERIE_2", legacy["task"]) and legacy["rest"] == ["REST"]

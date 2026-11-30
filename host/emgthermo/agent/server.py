@@ -28,13 +28,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from ..core import layout
+from ..core import layout, protocols
 from ..core.node import NodeError
 from .controller import AgentError, Controller
 
 SESSION_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 UPLOAD_EXT = {".csv", ".jpg", ".jpeg", ".txt"}
-MOMENTS = ["", "BASELINE", "T1", "T2", "T3", "T4", "T5", "T6", "T7"]
+LEGACY_MOMENTS = ["BASELINE", "T1", "T2", "T3", "T4", "T5", "T6", "T7"]  # Sesiones sin plantilla (S01)
 VIEWS = ["", "ANT", "POS"]
 MAX_UPLOAD = 20 * 1024 * 1024
 
@@ -74,6 +74,7 @@ class ConnectBody(BaseModel):
     host: str | None = Field(default=None, max_length=64)
     port: int = 5006
     sim: bool = False
+    protocol: str = Field(default=protocols.FREE_ID, max_length=40)
 
 
 class EventBody(BaseModel):
@@ -101,7 +102,7 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
 
     app = FastAPI(title="EMG-Termo agente", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     # allow_private_network: Chrome pide permiso explícito cuando una página https llama a localhost
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT"],
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
                        allow_headers=["X-Agent-Token", "Content-Type"], allow_private_network=True, max_age=600)
     app.state.ctl = ctl
 
@@ -136,7 +137,29 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
 
     @app.post("/api/connect", dependencies=[Depends(auth)])
     def connect(b: ConnectBody):
-        return guard(ctl.connect, b.subject, b.host, b.port, b.sim)
+        return guard(ctl.connect, b.subject, b.host, b.port, b.sim, b.protocol)
+
+    # --- plantillas de protocolo -------------------------------------------------------------------------
+    def pguard(fn, *a):
+        try:
+            return fn(*a)
+        except protocols.ProtocolError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.get("/api/protocols", dependencies=[Depends(auth)])
+    def protocol_list():
+        return ctl.library.list()
+
+    @app.put("/api/protocols/{pid}", dependencies=[Depends(auth)])
+    def protocol_save(pid: str, body: dict):
+        if body.get("id") != pid:
+            raise HTTPException(400, "El id de la ruta y el del cuerpo no coinciden")
+        return pguard(ctl.library.save, body)
+
+    @app.delete("/api/protocols/{pid}", dependencies=[Depends(auth)])
+    def protocol_delete(pid: str):
+        pguard(ctl.library.delete, pid)
+        return {"ok": True}
 
     @app.post("/api/arm", dependencies=[Depends(auth)])
     def arm():
@@ -225,9 +248,24 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
                          "has_preview": (prev / f"preview_{stem}.png").exists(), "stem": stem})
         return rows
 
+    def session_moments(sd: Path) -> list[str]:
+        """Momentos sugeridos: los de la plantilla de la sesión y los marcados en events.csv."""
+        meta = json.loads((sd / "session.json").read_text()) if (sd / "session.json").exists() else {}
+        tpl = meta.get("protocol_template")
+        out = [m["name"] for m in tpl.get("thermal", [])] if tpl else list(LEGACY_MOMENTS)
+        ev = sd / "events.csv"
+        if ev.exists():
+            import pandas as pd
+
+            for e in pd.read_csv(ev)["event"].astype(str):
+                if e.startswith("THERMAL_") and e[8:] not in out:
+                    out.append(e[8:])
+        return out
+
     @app.get("/api/sessions/{name}/thermal", dependencies=[Depends(auth)])
     def thermal_list(name: str):
-        return {"captures": thermal_rows(session_dir(name)), "moments": MOMENTS[1:], "views": VIEWS[1:]}
+        sd = session_dir(name)
+        return {"captures": thermal_rows(sd), "moments": session_moments(sd), "views": VIEWS[1:]}
 
     @app.post("/api/sessions/{name}/thermal", dependencies=[Depends(auth)])
     async def thermal_upload(name: str, files: list[UploadFile] = File(...)):
@@ -253,8 +291,10 @@ def create_app(repo: Path, data_dir: Path, token: str, origins: list[str]) -> Fa
         from ..processing.thermal.index import build_index, index_path
 
         sd = session_dir(name)
-        if b.moment not in MOMENTS or b.view not in VIEWS:
-            raise HTTPException(400, "Momento o vista no válidos")
+        if b.view not in VIEWS:
+            raise HTTPException(400, "Vista no válida")
+        if b.moment:
+            pguard(protocols.check_moment, b.moment)
         idx = build_index(sd).astype({"moment": object, "view": object, "note": object})
         m = idx["file"].astype(str).map(lambda f: Path(f).stem) == stem
         if not m.any():

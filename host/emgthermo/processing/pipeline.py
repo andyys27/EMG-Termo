@@ -20,7 +20,7 @@ from .emg import features as ft
 from .emg import normalization as nz
 from .emg import segmentation as sg
 from .emg.filters import bandpass, envelope, moving_rms
-from .session_io import SessionData, load_session
+from .session_io import SessionData, base_stage, load_session
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -49,10 +49,27 @@ def _stage_event_map(cfg: dict) -> dict[str, str]:
     return {s["name"]: s["event"] for s in cfg.get("stages", [])}
 
 
+def _stage_roles(sess: SessionData) -> dict[str, list[str]]:
+    """rol → eventos según la plantilla con que se capturó la sesión. Sin plantilla (sesiones previas a
+    las plantillas, como S01) se usan los nombres del protocolo v2.0: REST, MVC y SERIE_k."""
+    from ..core.protocols import roles
+
+    tpl = sess.meta.get("protocol_template")
+    if tpl:
+        return roles(tpl)
+    return {"rest": ["REST"], "mvc": ["MVC"], "task": []}
+
+
+def _is_task(stage: str, task_events: list[str]) -> bool:
+    base = base_stage(stage)
+    return base in task_events if task_events else base.startswith("SERIE")
+
+
 def _rest_window(sess: SessionData, ch: Channel) -> tuple[tuple[float, float], str]:
-    win = sess.stage_windows().get("REST")
-    if win:
-        return win, "REST"
+    wins = sess.stage_windows()
+    for ev in _stage_roles(sess)["rest"]:
+        if ev in wins:
+            return wins[ev], ev
     # Sin REST: los 2 s de menor RMS
     t, r = ch.t_rms, ch.rms
     if len(r) == 0:
@@ -66,9 +83,16 @@ def _segment(series_windows, method, cfg, ref_ch: Channel, sess: SessionData,
              limit_reps: bool = True):
     ex = cfg["exercise"]
     rep_s = float(ex.get("rep_duration_s") or ex["beats_per_rep"] * 60 / ex["metronome_bpm"])
-    max_reps = ex.get("reps_per_series") if limit_reps else None
+    tpl = sess.meta.get("protocol_template")
+    tpl_max = {s["event"]: s.get("max_reps") for s in tpl["stages"]} if tpl else None
     reps = []
     for k, (name, (a, b)) in enumerate(series_windows, start=1):
+        if not limit_reps:
+            max_reps = None
+        elif tpl_max is not None:  # Con plantilla: el máximo de esa etapa (o sin límite)
+            max_reps = tpl_max.get(base_stage(name))
+        else:
+            max_reps = ex.get("reps_per_series")
         if method == "metronome":
             r = sg.reps_from_metronome(a, b, rep_s, series=k, max_reps=max_reps)
         else:
@@ -162,11 +186,12 @@ def run_pipeline(session_dir, method=None, segmentation=None,
         warnings.append("events.csv no tiene etapas marcadas (<ETAPA>_START/_END)")
 
     # --- Repeticiones -----------------------------------------------------------------------
-    series_windows = sorted(((k, w) for k, w in stages.items() if k.startswith("SERIE")), key=lambda kv: kv[1][0])
+    roles = _stage_roles(sess)
+    series_windows = sorted(((k, w) for k, w in stages.items() if _is_task(k, roles["task"])), key=lambda kv: kv[1][0])
     series_marked = bool(series_windows)
     if not series_windows:
         series_windows = [("SERIE_1", (float(sess.t[0]), float(sess.t[-1])))]
-        warnings.append("No hay SERIE_k marcada: se busca repeticiones en toda la grabación")
+        warnings.append("No hay etapas de tarea marcadas: se busca repeticiones en toda la grabación")
     seg_method = segmentation or cfg.get("segmentation_priority", ["emg_peaks"])[0]
     if seg_method not in ("emg_peaks", "metronome"):
         raise ValueError(f"método de segmentación desconocido: {seg_method}")
@@ -205,7 +230,8 @@ def run_pipeline(session_dir, method=None, segmentation=None,
     rows, refs = [], {}
     stage_map = _stage_event_map(cfg)
     mvc_cfg = cfg.get("normalization", {}).get("mvc", {})
-    mvc_win = stages.get(stage_map.get(mvc_cfg.get("stage", "mvc"), "MVC"))
+    mvc_events = roles["mvc"] if sess.meta.get("protocol_template") else [stage_map.get(mvc_cfg.get("stage", "mvc"), "MVC")]
+    mvc_win = next((stages[e] for e in mvc_events if e in stages), None)
     method_req = method or cfg.get("normalization", {}).get("method", "mean_valid_peaks")
     for c in chans:
         peaks_valid = []

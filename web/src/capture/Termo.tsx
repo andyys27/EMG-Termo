@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { toMoment } from "./protocol";
 import { api, waitJob, type Capture, type Job, type Roi, type SessionItem } from "./agent";
 
 export default function Termo({ sessions, act }: { sessions: SessionItem[]; act: (fn: () => Promise<unknown>) => void }) {
@@ -59,7 +60,7 @@ export default function Termo({ sessions, act }: { sessions: SessionItem[]; act:
 
       <div className="card">
         <h3>Capturas ({caps.length})</h3>
-        <p className="subtitle">Asigna a cada matriz su momento del protocolo. La hora se toma de la marca T1–T7 de events.csv.</p>
+        <p className="subtitle">Asigna a cada matriz su momento (los de la plantilla de la sesión o uno propio). La hora se toma de la marca THERMAL_&lt;momento&gt; de events.csv.</p>
         <div className="caps">
           {caps.map((c) => (
             <figure key={c.stem} className="cap">
@@ -68,9 +69,14 @@ export default function Termo({ sessions, act }: { sessions: SessionItem[]; act:
               <figcaption>
                 <span className="mono small">{c.stem}</span>
                 <select className="btn" value={c.moment} aria-label={`Momento de ${c.stem}`}
-                  onChange={(e) => act(async () => setCaps((await api.assign(sel, c.stem, e.target.value, c.view || "ANT", c.note)).captures))}>
+                  onChange={(e) => {
+                    const v = e.target.value === "__otro" ? toMoment(prompt("Nombre del momento (letras, números y _)") ?? "") : e.target.value;
+                    if (e.target.value === "__otro" && !v) return;
+                    act(async () => setCaps((await api.assign(sel, c.stem, v, c.view || "ANT", c.note)).captures));
+                  }}>
                   <option value="">Sin asignar</option>
-                  {moments.map((m) => <option key={m} value={m}>{m}</option>)}
+                  {[...new Set([...moments, ...(c.moment ? [c.moment] : [])])].map((m) => <option key={m} value={m}>{m}</option>)}
+                  <option value="__otro">Otro…</option>
                 </select>
               </figcaption>
             </figure>

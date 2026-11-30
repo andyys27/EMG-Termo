@@ -38,8 +38,9 @@ def test_auth_and_cors(client):
 
 def test_capture_with_simulator(client):
     c, data, app = client
-    r = c.post("/api/connect", json={"subject": "S99", "sim": True})
+    r = c.post("/api/connect", json={"subject": "S99", "sim": True, "protocol": "sentadilla_v2"})
     assert r.status_code == 200, r.text
+    assert [m["name"] for m in r.json()["protocol"]["thermal"]][:2] == ["T1", "T2"]
     # Vista previa: el nodo transmite y se ve la señal, pero no se escribe nada
     assert c.post("/api/preview/start").json()["previewing"] is True
     time.sleep(0.6)
@@ -68,6 +69,8 @@ def test_capture_with_simulator(client):
         assert e in ev, e
     assert len(pd.read_csv(folder / "emg_raw.csv")) > 1000
     assert (folder / "session.json").exists()
+    import json
+    assert json.loads((folder / "session.json").read_text())["protocol_template"]["id"] == "sentadilla_v2"
     sessions = c.get("/api/sessions").json()
     assert sessions[0]["name"] == folder.name
 
@@ -103,3 +106,40 @@ def test_session_meta(client):
     assert c.put(f"/api/sessions/{folder.name}/meta", json={"participant": {"age": 7}}).status_code == 400
     assert c.put(f"/api/sessions/{folder.name}/meta", json={"participant": {"sex": "<script>"}}).status_code == 400
     assert c.get(f"/api/sessions/{folder.name}/meta").json()["conditions"]["humidity_pct"] == 48
+
+
+def test_protocol_library(client, tmp_path):
+    import shutil
+
+    from emgthermo.core.protocols import Library
+
+    c, _, app = client
+    lib_dir = tmp_path / "protocols"
+    shutil.copytree(REPO / "config" / "protocols", lib_dir)
+    app.state.ctl.library = Library(lib_dir)  # No escribir en config/ del repositorio
+    ids = [t["id"] for t in c.get("/api/protocols").json()]
+    assert ids[0] == "libre" and "sentadilla_v2" in ids
+    tpl = {"id": "carrera", "name": "Carrera", "description": "", "builtin": False,
+           "stages": [{"event": "BASE", "label": "Base", "duration_s": 30, "role": "rest"},
+                      {"event": "CARRERA", "label": "Carrera", "duration_s": None, "role": "task"}],
+           "thermal": [{"name": "PRE", "when": "", "at": {"stage": "CARRERA", "pos": "before"}}]}
+    assert c.put("/api/protocols/carrera", json=tpl).status_code == 200
+    assert (lib_dir / "carrera.yaml").exists()
+    bad = {**tpl, "thermal": [{"name": "X", "at": {"stage": "NOEXISTE", "pos": "before"}}]}
+    assert c.put("/api/protocols/carrera", json=bad).status_code == 400
+    assert c.put("/api/protocols/sentadilla_v2", json={**tpl, "id": "sentadilla_v2"}).status_code == 400  # integrada
+    assert c.delete("/api/protocols/sentadilla_v2").status_code == 400
+    assert c.delete("/api/protocols/carrera").status_code == 200
+
+
+def test_free_capture(client):
+    c, data, _ = client
+    assert c.post("/api/connect", json={"subject": "S98", "sim": True, "protocol": "libre"}).status_code == 200
+    c.post("/api/start")
+    assert c.post("/api/toggle", json={"stage": "carrera 1"}).json()["open"].get("CARRERA_1") is not None
+    assert c.post("/api/event", json={"name": "THERMAL_PRE"}).status_code == 200
+    assert c.post("/api/toggle", json={"stage": "EMG"}).status_code == 400  # Nombre reservado
+    assert c.post("/api/event", json={"name": "THERMAL_a b"}).status_code == 400
+    fin = c.post("/api/finish").json()
+    ev = pd.read_csv(data / fin["finished"]["session"] / "events.csv")["event"].tolist()
+    assert {"CARRERA_1_START", "CARRERA_1_END", "THERMAL_PRE"} <= set(ev)

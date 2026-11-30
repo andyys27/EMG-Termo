@@ -1,23 +1,37 @@
-import type { Ev, Status } from "./agent";
+import type { Ev, Template } from "./agent";
 
-/** Pasos del protocolo v2.0 en orden: termogramas antes/después de etapas, como en el lanzador. */
-const BEFORE: Record<string, string> = { REST: "THERMAL_T1", MVC: "THERMAL_T3", SERIE_1: "THERMAL_T5" };
-const AFTER: Record<string, string> = { REST: "THERMAL_T2", MVC: "THERMAL_T4", SERIE_3: "THERMAL_T6", RECOVERY: "THERMAL_T7" };
-export const STAGE_LABEL: Record<string, string> = {
-  REST: "Reposo", MVC: "CVM", PAUSA: "Descanso", SERIE_1: "Serie 1", SERIE_2: "Serie 2", SERIE_3: "Serie 3", RECOVERY: "Enfriamiento",
+export const ROLE_LABEL: Record<string, string> = {
+  rest: "Reposo / línea base", mvc: "CVM (normalización)", task: "Tarea (se buscan repeticiones)",
+  pause: "Descanso", recovery: "Recuperación", other: "Otra",
 };
 
-export type Step = { kind: "thermal"; event: string; label: string } | { kind: "stage"; event: string; label: string; duration_s: number };
+export type Step = { kind: "thermal"; event: string; label: string } | { kind: "stage"; event: string; label: string; duration_s: number | null };
 export type StepState = { step: Step; state: "done" | "active" | "pending" };
 
-export function buildSteps(st: Status): Step[] {
+/** Pasos en orden según la plantilla: cada termograma se coloca antes o después de su etapa
+ *  (la primera aparición si la etapa se repite); los que no tienen etapa van al final. */
+export function buildSteps(tpl: Template | null | undefined): Step[] {
+  if (!tpl) return [];
   const steps: Step[] = [];
-  const th = (ev: string) => steps.push({ kind: "thermal", event: ev, label: `Termograma ${ev.replace("THERMAL_", "")}` });
-  for (const s of st.stages) {
-    if (BEFORE[s.event]) th(BEFORE[s.event]);
-    steps.push({ kind: "stage", event: s.event, label: STAGE_LABEL[s.event] ?? s.event, duration_s: s.duration_s });
-    if (AFTER[s.event]) th(AFTER[s.event]);
-  }
+  const placed = new Set<string>();
+  const th = (stage: string, pos: "before" | "after") => {
+    for (const m of tpl.thermal) {
+      if (m.at?.stage === stage && m.at.pos === pos && !placed.has(m.name)) {
+        placed.add(m.name);
+        steps.push({ kind: "thermal", event: `THERMAL_${m.name}`, label: `Termograma ${m.name}` });
+      }
+    }
+  };
+  const seen = new Set<string>();
+  const lastIdx = new Map<string, number>();
+  tpl.stages.forEach((s, i) => lastIdx.set(s.event, i));
+  tpl.stages.forEach((s, i) => {
+    if (!seen.has(s.event)) th(s.event, "before");
+    seen.add(s.event);
+    steps.push({ kind: "stage", event: s.event, label: s.label || s.event, duration_s: s.duration_s });
+    if (lastIdx.get(s.event) === i) th(s.event, "after");
+  });
+  for (const m of tpl.thermal) if (!placed.has(m.name)) steps.push({ kind: "thermal", event: `THERMAL_${m.name}`, label: `Termograma ${m.name}` });
   return steps;
 }
 
@@ -46,3 +60,7 @@ export function progress(steps: Step[], events: Ev[]): StepState[] {
     return { step, state: "done" as const };
   });
 }
+
+/** Nombre de etapa válido para events.csv (lo mismo que valida el agente). */
+export const toEvent = (s: string) => s.trim().toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+export const toMoment = (s: string) => s.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 12);

@@ -3,8 +3,9 @@ import { api, AgentError, agentToken, agentUrl, detectAgent, forgetToken, saveAg
 import Registro from "./Registro";
 import Termo from "./Termo";
 import Procesar from "./Procesar";
+import Protocolos from "./Protocolos";
 
-type Tab = "registro" | "termografia" | "procesar";
+type Tab = "registro" | "termografia" | "procesar" | "protocolos";
 type Gate = "checking" | "absent" | "token" | "ready";
 
 export default function Captura() {
@@ -50,7 +51,7 @@ export default function Captura() {
       <div className="page-intro">
         <p className="label">Laboratorio</p>
         <h2>Captura <em className="hl">en vivo</em></h2>
-        <p className="lead">Conecta el circuito, graba con las marcas del protocolo, sube los termogramas y procesa la sesión. Todo pasa por el agente local de esta computadora: los datos de los participantes no salen de ella.</p>
+        <p className="lead">Conecta el circuito, graba siguiendo una plantilla de protocolo o en modo libre, sube los termogramas y procesa la sesión. Todo pasa por el agente local de esta computadora: los datos de los participantes no salen de ella.</p>
       </div>
 
       {gate === "checking" && <p className="muted">Buscando el agente local…</p>}
@@ -88,7 +89,7 @@ python -m emgthermo.agent --origin ${location.origin}`}</pre>
         <>
           <div className="tabs-row">
             <div className="seg" role="tablist" aria-label="Secciones de captura">
-              {([["registro", "Registro"], ["termografia", "Termografía"], ["procesar", "Procesar"]] as [Tab, string][]).map(([k, l]) => (
+              {([["registro", "Registro"], ["termografia", "Termografía"], ["procesar", "Procesar"], ["protocolos", "Protocolos"]] as [Tab, string][]).map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
               ))}
             </div>
@@ -98,6 +99,7 @@ python -m emgthermo.agent --origin ${location.origin}`}</pre>
           {tab === "registro" && <Registro st={st} act={act} />}
           {tab === "termografia" && <Termo sessions={sessions} act={act} />}
           {tab === "procesar" && <Procesar sessions={sessions} act={act} refresh={refreshSessions} />}
+          {tab === "protocolos" && <Protocolos act={act} />}
         </>
       )}
     </div>

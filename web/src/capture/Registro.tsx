@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
-import { api, type Status } from "./agent";
+import { useEffect, useMemo, useState } from "react";
+import { api, type Status, type Template } from "./agent";
 import LiveScope from "./LiveScope";
 import MetaForm from "./MetaForm";
-import { buildSteps, progress, STAGE_LABEL } from "./protocol";
+import { buildSteps, progress, toEvent, toMoment } from "./protocol";
 
 const fmtT = (s = 0) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -10,7 +10,13 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
   const [subject, setSubject] = useState("S02");
   const [host, setHost] = useState(localStorage.getItem("node_host") || "");
   const [sim, setSim] = useState(false);
-  const steps = useMemo(() => buildSteps(st), [st]);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [proto, setProto] = useState(localStorage.getItem("protocol_id") || "libre");
+  const [newStage, setNewStage] = useState("");
+  const [newMoment, setNewMoment] = useState("");
+  useEffect(() => { if (st.phase === "idle") api.protocols().then(setTemplates).catch(() => {}); }, [st.phase]);
+  const tpl = st.protocol;
+  const steps = useMemo(() => buildSteps(tpl), [tpl]);
   const prog = progress(steps, st.events ?? []);
   const next = prog.find((p) => p.state !== "done");
   const recording = st.phase === "recording";
@@ -34,9 +40,18 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
         <div className="form-row">
           <label>Sujeto<input value={subject} onChange={(e) => setSubject(e.target.value.toUpperCase())} maxLength={20} pattern="[A-Za-z0-9_-]+" /></label>
           <label>IP del nodo<input value={host} onChange={(e) => setHost(e.target.value)} placeholder="192.168.x.x" disabled={sim} /></label>
+          <label>Protocolo
+            <select value={proto} onChange={(e) => setProto(e.target.value)}>
+              {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </label>
           <label className="check"><input type="checkbox" checked={sim} onChange={(e) => setSim(e.target.checked)} /> Nodo simulado (prueba sin hardware)</label>
         </div>
-        <button className="btn primary" onClick={() => { localStorage.setItem("node_host", host); act(() => api.connect(subject, host, sim)); }}>Conectar</button>
+        {templates.find((t) => t.id === proto)?.description && <p className="small muted">{templates.find((t) => t.id === proto)!.description}</p>}
+        <button className="btn primary" onClick={() => {
+          localStorage.setItem("node_host", host); localStorage.setItem("protocol_id", proto);
+          act(() => api.connect(subject, host, sim, proto));
+        }}>Conectar</button>
       </div>
     );
   }
@@ -77,16 +92,18 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
       </div>
 
       <div className="card">
-        <h3>Protocolo</h3>
-        <p className="subtitle">Sigue los pasos en orden; cada clic registra la marca con la hora de esta computadora.</p>
+        <h3>Protocolo{tpl && <span className="muted small"> · {tpl.name}</span>}</h3>
+        <p className="subtitle">{steps.length
+          ? "Sigue los pasos en orden; cada clic registra la marca con la hora de esta computadora. Puedes salirte del guion con las marcas libres."
+          : "Captura libre: crea las etapas y los termogramas con las marcas libres conforme ocurran."}</p>
         {recording && next && (
           <button className="btn primary big" onClick={doNext}>
             {next.step.kind === "thermal" ? `Marcar ${next.step.label}` : next.state === "active" ? `Terminar ${next.step.label}` : `Iniciar ${next.step.label}`}
             {next.step.kind === "stage" && next.state === "active" && st.open?.[next.step.event] != null &&
-              <span className="mono"> · {fmtT(st.open[next.step.event])} / {fmtT(next.step.duration_s)}</span>}
+              <span className="mono"> · {fmtT(st.open[next.step.event])} {next.step.duration_s ? ` / ${fmtT(next.step.duration_s)}` : ""}</span>}
           </button>
         )}
-        {recording && !next && <p className="callout">Protocolo completo. Detén la grabación para guardar.</p>}
+        {recording && !next && steps.length > 0 && <p className="callout">Protocolo completo. Detén la grabación para guardar.</p>}
         {!recording && <p className="muted small">Los pasos se activan al iniciar la grabación.</p>}
         <ol className="steps">
           {prog.map((p, i) => (
@@ -97,19 +114,38 @@ export default function Registro({ st, act }: { st: Status; act: (fn: () => Prom
             </li>
           ))}
         </ol>
-        <details className="table-toggle">
-          <summary>Marcas manuales</summary>
+        <details className="table-toggle" open={steps.length === 0}>
+          <summary>Marcas libres</summary>
+          <p className="small muted">Una etapa abierta se cierra sola al abrir otra. Los nombres se guardan en MAYÚSCULAS en events.csv.</p>
           <div className="btn-grid">
-            {Object.keys(STAGE_LABEL).map((s) => (
-              <button key={s} className={`btn ${st.open?.[s] != null ? "on" : ""}`} disabled={!recording} onClick={() => act(() => api.toggle(s))}>
-                {st.open?.[s] != null ? "■ " : "▶ "}{STAGE_LABEL[s]}
-              </button>
+            {[...new Map([...(tpl?.stages ?? []).map((x) => [x.event, x.label] as const),
+              ...[...Object.keys(st.open ?? {}), ...(st.events ?? []).filter((e) => e.event.endsWith("_START")).map((e) => e.event.slice(0, -6))]
+                .filter((k) => !tpl?.stages.some((x) => x.event === k) && !["EMG", "PREP", "CLOCK_SYNC"].includes(k)).map((k) => [k, k] as const)]).entries()]
+              .map(([ev, label]) => (
+                <button key={ev} className={`btn ${st.open?.[ev] != null ? "on" : ""}`} disabled={!recording} onClick={() => act(() => api.toggle(ev))}>
+                  {st.open?.[ev] != null ? "■ " : "▶ "}{label}
+                </button>
+              ))}
+            {(tpl?.thermal ?? []).map((m) => (
+              <button key={m.name} className="btn" title={m.when} onClick={() => act(() => api.event(`THERMAL_${m.name}`))}>📷 {m.name}</button>
             ))}
-            {[1, 2, 3, 4, 5, 6, 7].map((k) => (
-              <button key={k} className="btn" onClick={() => act(() => api.event(`THERMAL_T${k}`))}>T{k}</button>
-            ))}
+            <button className="btn" onClick={() => act(() => api.event("MARK"))}>Marca</button>
             <button className="btn" onClick={() => act(() => api.event("ELECTRODES_PLACED"))}>Electrodos colocados</button>
             <button className="btn" onClick={() => { const n = prompt("Nota para events.csv"); if (n) act(() => api.event("NOTE", n)); }}>Nota…</button>
+          </div>
+          <div className="form-row">
+            <label>Nueva etapa
+              <input value={newStage} onChange={(e) => setNewStage(e.target.value)} placeholder="p. ej. Carrera 1" maxLength={30} disabled={!recording} />
+            </label>
+            <button className="btn" disabled={!recording || !toEvent(newStage)} onClick={() => { act(() => api.toggle(toEvent(newStage))); setNewStage(""); }}>
+              Iniciar {toEvent(newStage) || "etapa"}
+            </button>
+            <label>Termograma
+              <input value={newMoment} onChange={(e) => setNewMoment(e.target.value)} placeholder="p. ej. PRE" maxLength={12} />
+            </label>
+            <button className="btn" disabled={!toMoment(newMoment)} onClick={() => { act(() => api.event(`THERMAL_${toMoment(newMoment)}`)); setNewMoment(""); }}>
+              Marcar {toMoment(newMoment) || "toma"}
+            </button>
           </div>
         </details>
       </div>

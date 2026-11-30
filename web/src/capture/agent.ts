@@ -54,9 +54,14 @@ export interface Status {
   recording?: { frames: number; lost_frames: number; loss_pct: number; max_gap_ms: number; bad_frames: number; flags: string[] };
   node?: { rssi?: number; overruns?: number; send_errors?: number };
   finished?: { session: string; recorded: boolean; qc: string | null; recording?: { loss_pct: number; frames: number } } | null;
-  stages: { event: string; name: string; duration_s: number }[];
-  thermal_moments: { event: string; name: string; when: string }[];
+  protocol?: Template | null;
 }
+
+export type Role = "rest" | "mvc" | "task" | "pause" | "recovery" | "other";
+export interface TStage { event: string; label: string; duration_s: number | null; role: Role; max_reps?: number }
+export interface TMoment { name: string; when: string; at?: { stage: string; pos: "before" | "after" } }
+/** Plantilla de protocolo (config/protocols/*.yaml). «libre» no tiene etapas ni momentos. */
+export interface Template { id: string; name: string; description: string; builtin: boolean; stages: TStage[]; thermal: TMoment[] }
 export interface SessionItem { name: string; subject: string; created: string | null; thermal_files: number; processed: boolean; qc: string | null }
 export interface Capture { file: string; jpg: string | null; moment: string; view: string; note: string; has_preview: boolean; stem: string }
 export interface Job { id: string; label: string; state: "running" | "done" | "error"; log: string }
@@ -70,7 +75,11 @@ export interface Meta {
 export const api = {
   auth: () => call<{ ok: boolean }>("GET", "/api/auth"),
   status: () => call<Status>("GET", "/api/status"),
-  connect: (subject: string, host: string, sim: boolean) => call<Status>("POST", "/api/connect", { subject, host: host || null, sim }),
+  connect: (subject: string, host: string, sim: boolean, protocol: string) =>
+    call<Status>("POST", "/api/connect", { subject, host: host || null, sim, protocol }),
+  protocols: () => call<Template[]>("GET", "/api/protocols"),
+  saveProtocol: (t: Template) => call<Template>("PUT", `/api/protocols/${encodeURIComponent(t.id)}`, t),
+  deleteProtocol: (id: string) => call<{ ok: boolean }>("DELETE", `/api/protocols/${encodeURIComponent(id)}`),
   arm: () => call<{ means: number[]; warnings: string[] }>("POST", "/api/arm"),
   start: () => call<Status>("POST", "/api/start"),
   previewStart: () => call<Status>("POST", "/api/preview/start"),
