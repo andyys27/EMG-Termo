@@ -108,7 +108,10 @@ def test_pipeline_end_to_end(synthetic_session, proto):
 
     on = out["onsets"]
     lat = on[on["muscle"] == "VL"]["latency_s_from_rep_start"]
-    assert lat.notna().all() and (lat.abs() < 0.6).all()
+    status = on[on["muscle"] == "VL"]["onset_status"].tolist()
+    # Las repeticiones sintéticas van una tras otra sin reposo: solo la primera empieza en silencio
+    assert status[0] == "ok" and abs(lat.iloc[0]) < 0.6
+    assert set(status[1:]) == {"activo_al_inicio"} and lat.iloc[1:].isna().all()
 
 
 def test_pipeline_single_channel(synthetic_session, proto):
@@ -116,3 +119,13 @@ def test_pipeline_single_channel(synthetic_session, proto):
                        make_figures=False, verbose=False)
     assert len(out["reps"]) == 5
     assert set(out["features"]["muscle"]) == {"VL"}
+
+
+def test_onset_not_measurable_when_window_starts_active():
+    from emgthermo.processing.emg.features import detect_onset_status
+
+    t = np.arange(0, 2, 0.001)
+    quiet_then_active = np.where(t > 0.8, 10.0, 0.0)
+    assert detect_onset_status(t, quiet_then_active, 5.0, 0.0, 2.0) == (pytest.approx(0.801, abs=1e-3), "ok")
+    assert detect_onset_status(t, np.full_like(t, 10.0), 5.0, 0.0, 2.0) == (None, "activo_al_inicio")
+    assert detect_onset_status(t, np.zeros_like(t), 5.0, 0.0, 2.0) == (None, "sin_cruce")

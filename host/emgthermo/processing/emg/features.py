@@ -32,17 +32,30 @@ def onset_threshold(env_rest, k_sd: float = 3.0) -> float:
     return float(env_rest.mean() + k_sd * env_rest.std())
 
 
-def detect_onset(t, env, threshold: float, t_from: float, t_to: float, min_duration_s: float = 0.025) -> float | None:
-    """Primer instante en [t_from, t_to] en que la envolvente supera el umbral durante ≥ min_duration_s."""
+def detect_onset_status(t, env, threshold: float, t_from: float, t_to: float,
+                        min_duration_s: float = 0.025) -> tuple[float | None, str]:
+    """(inicio, estado). Inicio = primer cruce del umbral sostenido ≥ min_duration_s en [t_from, t_to].
+
+    Solo hay inicio si antes del cruce la envolvente estuvo por debajo del umbral; si la ventana
+    empieza ya activa, el músculo no se relajó entre repeticiones y la latencia no es medible.
+    Estados: "ok", "activo_al_inicio", "sin_cruce", "sin_datos".
+    """
     t, env = np.asarray(t), np.asarray(env)
     m = (t >= t_from) & (t <= t_to)
     if not m.any():
-        return None
+        return None, "sin_datos"
     tt, above = t[m], env[m] > threshold
     n_min = max(1, int(round(min_duration_s / np.median(np.diff(tt))))) if len(tt) > 1 else 1
+    if above[:n_min].all():
+        return None, "activo_al_inicio"
     run = 0
     for i, a in enumerate(above):
         run = run + 1 if a else 0
         if run >= n_min:
-            return float(tt[i - n_min + 1])
-    return None
+            return float(tt[i - n_min + 1]), "ok"
+    return None, "sin_cruce"
+
+
+def detect_onset(t, env, threshold: float, t_from: float, t_to: float, min_duration_s: float = 0.025) -> float | None:
+    """Inicio de la activación o None si no es medible (ver detect_onset_status)."""
+    return detect_onset_status(t, env, threshold, t_from, t_to, min_duration_s)[0]

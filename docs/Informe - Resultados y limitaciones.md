@@ -58,7 +58,7 @@ La MDF del VL no mostró una tendencia entre series: la diferencia entre series 
 
 ### Latencia de inicio
 
-La latencia no se pudo medir. En todas las repeticiones, el inicio detectado coincidió con el principio de la ventana de búsqueda (500 ms antes del inicio de la repetición). Esto ocurre porque a 2 s por repetición la envolvente no vuelve a bajar del umbral (media + 3 DE del reposo: VL 0.021 mV, BF 0.006 mV) entre una repetición y la siguiente.
+La latencia de inicio solo es medible si el músculo está por debajo del umbral (media + 3 DE del reposo: VL 0.021 mV, BF 0.006 mV) al empezar la ventana de búsqueda, 0.5 s antes de la repetición. Esto ocurrió en 7 de las 98 combinaciones de repetición válida y músculo (VL 2, BF 5). En las otras 91, la envolvente no volvió a bajar del umbral entre una repetición y la siguiente, porque a 2 s por repetición el músculo no alcanza a relajarse. Con tan pocos casos, la latencia no se reporta como resultado.
 
 ### Termografía
 
@@ -97,7 +97,7 @@ Al comparar la temperatura con la activación EMG de la etapa que acababa de ter
 3. **Saturación y fuga entre canales.** El canal 1 llegó casi a los extremos del rango del ADC durante las sentadillas, y una fracción de su señal (~20 %) apareció en el canal 2. La fuga se corrigió por software, estimándola en ventanas de 0.5 s. La señal del BF que se reporta es la que queda después de esa corrección. Cualquier actividad real del BF que coincidiera exactamente con la del VL también se habría restado, así que la activación del BF podría estar subestimada. Su MDF parecida a la del reposo indica que el residuo tiene mucho ruido.
 4. **Artefacto de movimiento.** Las excursiones grandes del canal 1 durante las sentadillas incluyen artefacto de movimiento de los cables, además de actividad muscular. Esto también puede explicar la MDF baja (≈ 40 Hz) en el pico de las sentadillas.
 5. **Ritmo distinto al protocolo.** Cada repetición duró unos 2 s, en lugar de los 4 s (2 s de bajada y 2 s de subida) marcados por el metrónomo. Las fases definidas como tercios de la repetición son, por lo tanto, aproximadas.
-6. **Sin marcas del metrónomo ni del movimiento.** No se registraron las señales del metrónomo ni el ángulo de la rodilla. Las repeticiones se segmentaron con los picos de la envolvente del VL. La latencia de inicio no se pudo medir, porque la envolvente nunca bajó del umbral entre repeticiones.
+6. **Sin marcas del metrónomo ni del movimiento.** No se registraron las señales del metrónomo ni el ángulo de la rodilla. Las repeticiones se segmentaron con los picos de la envolvente del VL. La latencia de inicio solo fue medible en 7 de 98 casos, porque la envolvente casi nunca bajó del umbral entre repeticiones.
 7. **Eventos reconstruidos.** Las marcas de inicio y fin de cada etapa y la hora de los termogramas se reconstruyeron después de la sesión, a partir de los cambios de actividad del EMG y del orden de las fotos. Las imágenes no tenían hora en sus metadatos.
 8. **Escala de amplitud nominal.** No se midió la relación voltios/cuenta del ADC ni la ganancia real de la cadena, así que los valores en mV son aproximados. Los porcentajes y las comparaciones dentro de cada músculo no dependen de esta escala.
 9. **Calidad de la transmisión.** El hueco más largo fue de 130 ms, por encima del límite de 20 ms, y una repetición se excluyó por esa causa. La pérdida total de tramas fue baja (0.11 %).

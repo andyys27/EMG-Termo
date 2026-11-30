@@ -22,7 +22,7 @@ DESCRIPTIONS = {
     "emg/figuras/06_patron_activacion_repeticion.png": "Envolvente promedio por repetición (0–100 %), VL vs BF",
     "emg/figuras/07_espectro_por_etapa.png": "Densidad espectral y MDF por etapa",
     "emg/figuras/08_mdf_fatiga.png": "MDF por repetición y su tendencia en cada serie (fatiga)",
-    "emg/figuras/09_latencia_inicio.png": "Latencia de inicio por serie",
+    "emg/figuras/09_latencia_inicio.png": "Latencia de inicio por serie (o por qué no es medible)",
     "thermal/tablas/roi_stats.csv": "Temperatura media, máx., mín., DE por captura y ROI (con corrimiento de alineación)",
     "thermal/tablas/delta_t.csv": "ΔT de cada ROI respecto a la referencia",
     "thermal/figuras/01_montaje_roi.png": "Las 7 capturas con las ROI alineadas",
@@ -148,6 +148,12 @@ def _emg_findings(session: Path) -> dict:
                                "se cumple" if ok else "no se cumple",
                                f"reposo {g['REST']:.4f}, series {ser:.4f}, enfriamiento {g['RECOVERY']:.4f} mV"))
     # Observaciones automáticas
+    if ons is not None and "onset_status" in ons:
+        vo = ons[ons["valid"]]
+        n_ok = int((vo["onset_status"] == "ok").sum())
+        if n_ok < len(vo):
+            out["obs"].append(f"Latencia de inicio medible en {n_ok} de {len(vo)} casos (repeticiones válidas × "
+                              "músculos): la envolvente no baja del umbral entre repeticiones consecutivas.")
     meta_p = d / "pipeline.json"
     xt = json.loads(meta_p.read_text()).get("crosstalk", {}) if meta_p.exists() else {}
     for key, x in xt.items():
@@ -225,13 +231,22 @@ def write_emg_summary(session: str | Path) -> Path | None:
           _table(ph, {"RMS (mV)": lambda x: _f(x, 4), "MDF (Hz)": lambda x: _f(x, 1), "RMS % ref": lambda x: _f(x, 1),
                       "DE": lambda x: _f(x, 1)}), ""]
     if F["ons"] is not None and len(F["ons"]):
-        o = F["ons"][F["ons"]["valid"]].groupby(["muscle", "series"])["latency_s_from_rep_start"]
-        lat = o.agg(["count", "median", "mean", "std"]).reset_index()
-        lat[["median", "mean", "std"]] *= 1e3
-        lat.columns = ["músculo", "serie", "n", "mediana (ms)", "media (ms)", "DE (ms)"]
+        ons = F["ons"][F["ons"]["valid"]]
+        ok = ons[ons.get("onset_status", "ok") == "ok"] if "onset_status" in ons else ons
         L += ["## Latencia de inicio", "", "Desde el inicio de cada repetición detectada en el EMG (no hay marcas "
-              "del metrónomo).", "", _table(lat, {c: (lambda x: _f(x, 0)) for c in
-                                                  ["mediana (ms)", "media (ms)", "DE (ms)"]}), ""]
+              "del metrónomo). Solo es medible si la envolvente está por debajo del umbral al empezar la "
+              "ventana de búsqueda (0.5 s antes de la repetición).", ""]
+        if "onset_status" in ons:
+            cnt = ons.groupby(["muscle", "onset_status"]).size().unstack(fill_value=0).reset_index()
+            L += [_table(cnt.rename(columns={"muscle": "músculo"})), ""]
+        if len(ok):
+            lat = ok.groupby(["muscle", "series"])["latency_s_from_rep_start"].agg(
+                ["count", "median", "mean", "std"]).reset_index()
+            lat[["median", "mean", "std"]] *= 1e3
+            lat.columns = ["músculo", "serie", "n", "mediana (ms)", "media (ms)", "DE (ms)"]
+            L += [_table(lat, {c: (lambda x: _f(x, 0)) for c in ["mediana (ms)", "media (ms)", "DE (ms)"]}), ""]
+        else:
+            L += ["**No medible en ninguna repetición válida.**", ""]
     if F["corr"] is not None and len(F["corr"]):
         L += ["## Correlación entre canales por etapa", "", _table(F["corr"]), ""]
     L += ["## Hipótesis", "", _table(pd.DataFrame(F["hyp"], columns=["hipótesis", "resultado", "datos"])), ""]

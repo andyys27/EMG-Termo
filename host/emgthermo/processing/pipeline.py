@@ -263,13 +263,20 @@ def run_pipeline(session_dir, method=None, segmentation=None,
         mr = (sess.t >= ra) & (sess.t <= rb)
         thr = ft.onset_threshold(c.env_onset[mr], onset_cfg["k_sd"])
         for r, info in zip(reps, rep_info):
-            t_on = ft.detect_onset(sess.t, c.env_onset, thr, r.t_start - 0.5, r.t_end,
-                                   onset_cfg["min_duration_ms"] / 1e3)
+            t_on, status = ft.detect_onset_status(sess.t, c.env_onset, thr, r.t_start - 0.5, r.t_end,
+                                                  onset_cfg["min_duration_ms"] / 1e3)
             onset_rows.append(dict(muscle=c.muscle, series=r.series, rep=r.rep,
                                    latency_s_from_rep_start=None if t_on is None else t_on - r.t_start,
-                                   onset_t_s=t_on, threshold_mv=thr, baseline=base_src,
+                                   onset_t_s=t_on, onset_status=status, threshold_mv=thr, baseline=base_src,
                                    latency_ref=f"rep_start ({r.source})", valid=info["valid"]))
     onsets = pd.DataFrame(onset_rows)
+    if len(onsets):
+        n_ok = int((onsets["onset_status"] == "ok").sum())
+        if n_ok < len(onsets):
+            warnings.append(f"Latencia medible en {n_ok}/{len(onsets)} repeticiones; el resto: "
+                            + ", ".join(f"{k} ({v})" for k, v in
+                                        onsets.loc[onsets["onset_status"] != "ok", "onset_status"]
+                                        .value_counts().items()))
 
     # --- Estadística descriptiva por fase ---------------------------------------------------
     v = feat[feat["valid"]]

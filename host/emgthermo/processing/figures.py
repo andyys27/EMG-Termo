@@ -264,9 +264,20 @@ def onset_latency(path, onsets):
     if onsets.empty:
         return
     o = onsets[onsets["valid"]].dropna(subset=["latency_s_from_rep_start"])
+    if "onset_status" in onsets:
+        o = o[o["onset_status"] == "ok"]
     muscles = list(dict.fromkeys(onsets["muscle"]))
     series = sorted(onsets["series"].unique())
     fig, ax = plt.subplots(figsize=(7, 4))
+    if o.empty:  # Nada medible: se explica en la figura en vez de graficar valores sin sentido
+        st = onsets[onsets["valid"]].groupby(["muscle", "onset_status"]).size()
+        txt = "\n".join(f"{m}: {s} ({n})" for (m, s), n in st.items())
+        ax.axis("off")
+        ax.text(0.5, 0.5, "Latencia de inicio no medible en ninguna repetición válida\n\n" + txt
+                + "\n\nactivo_al_inicio = la envolvente no bajó del umbral entre repeticiones",
+                ha="center", va="center", fontsize=10, transform=ax.transAxes)
+        _save(fig, path)
+        return
     w = 0.8 / max(1, len(muscles))
     for i, m in enumerate(muscles):
         data = [1e3 * o.loc[(o["muscle"] == m) & (o["series"] == s), "latency_s_from_rep_start"].to_numpy()
