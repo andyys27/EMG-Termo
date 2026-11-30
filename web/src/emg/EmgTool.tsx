@@ -5,6 +5,7 @@ import { analyze, DEFAULTS, NORM_LABEL, process, ROLE_LABEL, type NormMethod, ty
 import EmgResults from "./EmgResults";
 import { buildSignal, guessMapping, parseEvents, parseMarkers, parseTable, type Mapping, type Marker, type Table, type Unit } from "./importer";
 import type { Result } from "./analysis";
+import type { EmgState } from "../thermo/project";
 
 /** Lo que la herramienta entrega al modo combinado. */
 export interface EmgOutput { sig: Signal; res: Result; segs: Segment[]; markers: Marker[]; colors: Record<string, string> }
@@ -14,7 +15,12 @@ const isEvents = (text: string) => /(^|[,;\t])(event|evento|etiqueta|label)([,;\
 const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 
 /** Herramienta independiente: CSV de EMG de cualquier equipo → filtrado, RMS, repeticiones, fatiga… */
-export default function EmgTool({ onOutput, marks = [] }: { onOutput?: (o: EmgOutput | null) => void; marks?: { t: number; label: string }[] } = {}) {
+export default function EmgTool({ onOutput, marks = [], initial, onState }: {
+  onOutput?: (o: EmgOutput | null) => void; marks?: { t: number; label: string }[];
+  initial?: EmgState; onState?: (s: EmgState | null) => void;
+} = {}) {
+  const [srcSignal, setSrcSignal] = useState<File | null>(null); // Archivos originales, para guardar el análisis
+  const [srcEvents, setSrcEvents] = useState<File | null>(null);
   const [table, setTable] = useState<Table | null>(null);
   const [file, setFile] = useState("");
   const [map, setMap] = useState<Mapping | null>(null);
@@ -34,11 +40,12 @@ export default function EmgTool({ onOutput, marks = [] }: { onOutput?: (o: EmgOu
       const text = await f.text();
       try {
         if (isEvents(text)) {
+          setSrcEvents(f);
           const mk = parseMarkers(text); setMarkers(mk);
           try { setSegs(parseEvents(text)); } catch (er) { if (!mk.length) throw er; }
           setNotes((n) => [...n, `Eventos importados de ${f.name}`]);
         }
-        else { const t = parseTable(text); setTable(t); setFile(f.name); setMap(guessMapping(t)); setSig(null); }
+        else { const t = parseTable(text); setTable(t); setFile(f.name); setMap(guessMapping(t)); setSig(null); setSrcSignal(f); }
       } catch (er) { e.push(`${f.name}: ${(er as Error).message}`); }
     }
     setErrs(e);
@@ -54,6 +61,25 @@ export default function EmgTool({ onOutput, marks = [] }: { onOutput?: (o: EmgOu
       setSet((cur) => ({ ...cur, crosstalk: xt, refChannel: 0, maxReps: map.preset ? 20 : cur.maxReps }));
     } catch (er) { setErrs([(er as Error).message]); }
   };
+
+  // Reabrir un análisis guardado: mismo archivo, mismo mapeo, etapas y ajustes
+  useEffect(() => {
+    if (!initial) return;
+    (async () => {
+      try {
+        const t = parseTable(await initial.signal.text());
+        guessMapping(t); // Algunos formatos (OpenSignals) renombran las columnas al reconocerse
+        const { sig: s, warnings } = buildSignal(t, initial.mapping);
+        setTable(t); setFile(initial.signal.name); setMap(initial.mapping); setSrcSignal(initial.signal);
+        if (initial.events) { setSrcEvents(initial.events); setMarkers(parseMarkers(await initial.events.text())); }
+        setSig(s); setNotes(warnings); setSegs(initial.segs); setSet({ ...DEFAULTS, ...initial.settings });
+        setView([0, s.channels[0].raw.length / s.fs]);
+      } catch (er) { setErrs([`No se pudo reabrir la señal: ${(er as Error).message}`]); }
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    onState?.(srcSignal && map && sig ? { signal: srcSignal, events: srcEvents, mapping: map, segs, settings: set } : null);
+  }, [srcSignal, srcEvents, map, sig, segs, set]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Procesamiento (filtrado, envolventes) y análisis; se recalculan al cambiar ajustes o etapas
   const proc = useMemo(() => (sig ? process(sig, set) : null),

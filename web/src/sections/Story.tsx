@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Session } from "../types";
 import { StatusBadge, fmt } from "../components/ui";
-import { answers, names } from "../answers";
+import { answers, names, repsText } from "../answers";
 
 /** Portada: la pregunta del estudio, la respuesta corta y tres cifras clave. */
 export function Hero({ s }: { s: Session }) {
@@ -17,7 +17,7 @@ export function Hero({ s }: { s: Session }) {
   ].filter(Boolean) as { value: string; text: string }[];
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <span className="chip"><span className="live" aria-hidden="true" />Sujeto {s.subject} · {s.date} · {s.reps.valid} repeticiones válidas</span>
+      <span className="chip"><span className="live" aria-hidden="true" />Sujeto {s.subject} · {s.date} · {repsText(s, true)}</span>
       <h2 id="hero-title">¿Se puede ver <em className="hl">cuándo</em> y <em className="hl">cuánto</em> trabaja cada músculo en cada repetición de {n.exercise}?</h2>
       <p className="hero-answer">{answers(s).hero}</p>
       <div className="facts">

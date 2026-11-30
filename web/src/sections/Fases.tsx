@@ -24,7 +24,7 @@ export default function Fases({ s }: { s: Session }) {
   return (
     <section className="block" id="fases">
       <h2>Activación por fase de la repetición</h2>
-      <p className="lead">Cada repetición se divide en tres fases de igual duración. Solo repeticiones válidas ({s.reps.valid} de {s.reps.total}).</p>
+      <p className="lead">Cada repetición se divide en tres fases de igual duración.</p>
       <div className="filters">
         <Segmented label="Serie" value={ser} onChange={setSer}
           options={series.map((k) => ({ value: k, label: k === "todas" ? "Todas" : `Serie ${k}` }))} />

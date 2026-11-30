@@ -13,7 +13,7 @@ export interface Session {
   conditions: { room_temp_c: number | null; humidity_pct: number | null; camera_distance_m: number | null; emissivity: number | null; reflected_temp_c: number | null; notes: string | null };
   notice: string[];
   qc: { verdict: string; duration_s: number; loss_pct: number; max_gap_ms: number; fs_hz: number; n_ch: number };
-  reps: { total: number; valid: number; by_series: { series: number; total: number; valid: number; median_s: number }[]; excluded: Record<string, number>; median_duration_s: number };
+  reps: { total: number; valid: number; planned?: number | null; by_series: { series: number; total: number; valid: number; median_s: number }[]; excluded: Record<string, number>; median_duration_s: number };
   normalization: Record<string, { method: string; ref_mv: number; all_mv: Record<string, number> }>;
   crosstalk: { mode: string; k_median: number; k_p95: number; var_removed_pct: number; corr_after: { stage: string; r: number }[] };
   muscles: Muscle[];

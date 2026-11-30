@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AXIS, Card, GRID, Legend, TableView, Tip, fmt, signed } from "../components/ui";
 import type { Segment } from "../emg/analysis";
 import EmgTool, { type EmgOutput } from "../emg/EmgTool";
 import TermoTool, { type TermoOutput } from "./TermoTool";
 import { download } from "./types";
+import type { Project } from "./project";
 
 const ROLE_BAND: Record<string, string> = { rest: "rgba(118,118,118,0.10)", mvc: "rgba(244,114,48,0.10)", task: "rgba(37,125,224,0.08)", recovery: "rgba(0,184,148,0.08)" };
 
@@ -21,10 +22,12 @@ const spearman = (x: number[], y: number[]) => pearson(ranks(x), ranks(y));
 /** EMG y termografía de la misma sesión en una línea de tiempo común. Cada termograma se ubica en el
  *  tiempo de la señal (por su marca en el archivo de eventos o a mano) y se compara con la actividad
  *  muscular acumulada desde la imagen de referencia. */
-export default function Combinado() {
+export default function Combinado({ initial, onState }: { initial?: Project; onState?: (p: Partial<Project>) => void } = {}) {
   const [emg, setEmg] = useState<EmgOutput | null>(null);
   const [termo, setTermo] = useState<TermoOutput | null>(null);
-  const [manual, setManual] = useState<Record<string, number | null>>({});
+  const [manual, setManual] = useState<Record<string, number | null>>(initial?.sync ?? {});
+  const [st, setSt] = useState<Partial<Project>>({});
+  useEffect(() => { onState?.({ ...st, sync: manual }); }, [st, manual]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tiempo de cada termograma: manual > marca THERMAL_<nombre> o <nombre> en los eventos
   const times = useMemo(() => {
@@ -91,9 +94,9 @@ export default function Combinado() {
   return (
     <>
       <div className="section-head"><span className="label">Paso A</span><h3>Señal EMG</h3><p className="small muted">Sube la señal y, si los tienes, los eventos: las marcas <span className="mono">THERMAL_&lt;nombre&gt;</span> ubican cada termograma en el tiempo.</p></div>
-      <EmgTool onOutput={setEmg} marks={marks} />
+      <EmgTool onOutput={setEmg} marks={marks} initial={initial?.emg} onState={(e) => setSt((c) => ({ ...c, emg: e ?? undefined }))} />
       <div className="section-head"><span className="label">Paso B</span><h3>Termogramas</h3><p className="small muted">Sube las imágenes y dibuja las ROI. El nombre de cada imagen (T1, PRE…) se usa para encontrar su marca de tiempo.</p></div>
-      <TermoTool onOutput={setTermo} />
+      <TermoTool onOutput={setTermo} initial={initial?.termo} onState={(t) => setSt((c) => ({ ...c, termo: t }))} />
 
       {emg && termo && (
         <Card title="Paso C · Sincronización" subtitle={`Tiempo de cada termograma en la señal EMG (s desde el inicio). ${thermalMarkers.length ? `Se encontraron ${thermalMarkers.length} marcas térmicas en los eventos.` : "Sin marcas térmicas en los eventos: escribe los tiempos (p. ej. con el cronómetro de la sesión)."}`}>

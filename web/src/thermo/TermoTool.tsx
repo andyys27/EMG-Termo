@@ -5,7 +5,9 @@ import { loadFiles } from "./load";
 import Regiones from "./Regiones";
 import Resultados from "./Resultados";
 import { ROI_SLOTS } from "./ThermalCanvas";
-import { isReady, type Img, type Ready } from "./types";
+import { isReady, stem, type Img, type Ready } from "./types";
+import type { TermoState } from "./project";
+import { colorToMatrix } from "./sources";
 
 /** Lo que la herramienta entrega al modo combinado: imágenes listas, referencia y estadísticos por ROI. */
 export interface TermoOutput { imgs: Ready[]; ref: Ready; rois: string[]; colors: Record<string, string>; stats: Record<string, Record<string, Stats | null>> }
@@ -20,11 +22,14 @@ const loadShapes = (): Shape[] => {
 
 /** Herramienta independiente: termogramas de cualquier cámara (CSV, JPG radiométrico o imagen por color)
  *  → regiones (rectángulos o polígonos) → métricas, histogramas, perfiles y mapas de diferencias. */
-export default function TermoTool({ onOutput }: { onOutput?: (o: TermoOutput | null) => void } = {}) {
+export default function TermoTool({ onOutput, initial, onState }: {
+  onOutput?: (o: TermoOutput | null) => void; initial?: TermoState; onState?: (s: TermoState) => void;
+} = {}) {
   const [imgs, setImgs] = useState<Img[]>([]);
-  const [refId, setRefId] = useState("");
-  const [shapes, setShapes] = useState<Shape[]>(loadShapes);
-  const [align, setAlign] = useState(true);
+  const [sources, setSources] = useState<File[]>([]); // Archivos originales, para guardar el análisis
+  const [refId, setRefId] = useState(initial?.refId ?? "");
+  const [shapes, setShapes] = useState<Shape[]>(() => initial?.shapes ?? loadShapes());
+  const [align, setAlign] = useState(initial?.align ?? true);
   const [aligning, setAligning] = useState(false);
   const [run, setRun] = useState(0);
   const [errs, setErrs] = useState<string[]>([]);
@@ -59,7 +64,35 @@ export default function TermoTool({ onOutput }: { onOutput?: (o: TermoOutput | n
     return () => { cancel = true; };
   }, [ref?.id, align, readyKey, run]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Reabrir un análisis guardado: mismos archivos y los ajustes de cada imagen
+  useEffect(() => {
+    if (!initial) return;
+    (async () => {
+      const { imgs: loaded, errors } = await loadFiles(initial.files, 0);
+      const byId = new Map(initial.images.map((x) => [x.id, x]));
+      setSources(initial.files);
+      setErrs(errors);
+      setImgs(loaded.map((im) => {
+        const s = byId.get(im.id);
+        if (!s) return im;
+        let out: Img = { ...im, label: s.label };
+        if (s.manual) out = { ...out, manual: true, shift: s.manual };
+        if (s.color && out.color) {
+          try { out = { ...out, m: colorToMatrix(out.color.img, s.color).m, color: { ...out.color, calib: s.color } }; } catch { /* queda pendiente */ }
+        }
+        return out;
+      }));
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // Solo los archivos de las imágenes que siguen cargadas (y su JPG o CSV pareado)
+    const stems = new Set(imgs.map((im) => stem(im.file)));
+    onState?.({ files: sources.filter((f) => stems.has(stem(f.name))), align, refId: ref?.id ?? refId, shapes,
+      images: imgs.map((im) => ({ id: im.id, label: im.label, manual: im.manual ? im.shift : undefined, color: im.color && im.m ? im.color.calib : undefined })) });
+  }, [imgs, sources, align, refId, shapes]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onFiles = async (files: File[]) => {
+    setSources((cur) => [...cur, ...files.filter((f) => !cur.some((c) => c.name === f.name && c.size === f.size))]);
     const { imgs: add, errors } = await loadFiles(files, imgs.length);
     const size = ready[0]?.m ?? add.find(isReady)?.m;
     const ok = add.filter((a) => !a.m || !size || (a.m.w === size.w && a.m.h === size.h));

@@ -10,7 +10,7 @@ Se registraron 295.5 s de EMG en dos canales (vasto lateral en el canal 1 y bíc
 
 Durante las sentadillas, la señal del canal 1 alcanzó casi todo el rango del ADC (de 1276 a 31360 cuentas, con el punto medio en unas 16 900). Con esas excursiones, una fracción de la señal del canal 1 apareció en el canal 2 por fuga entre canales del ADC multiplexado de la ESP32-C3. Antes de corregirla, la correlación entre canales era de 0.30 en reposo y de 0.99 en las series. Se restó al canal 2 la fuga estimada en ventanas de 0.5 s (k mediana = 0.20, percentil 95 = 0.27), lo que eliminó el 98.2 % de la varianza del canal 2 en la banda EMG. Después de la corrección, la correlación entre canales quedó entre −0.04 y 0.01 en todas las etapas.
 
-Se detectaron 58 repeticiones por los picos de la envolvente del VL: 20, 20 y 18 en las series 1, 2 y 3. Se excluyeron 9: 7 por duración anómala (fuera de ±30 % de la mediana), 1 por saturación y 1 por un hueco en la transmisión. Quedaron 49 repeticiones válidas (19, 15 y 15 por serie). La duración mediana de una repetición fue de 1.97 s.
+Se realizaron 60 repeticiones (3 series de 20). Por los picos de la envolvente del VL se detectaron 58: 20, 20 y 18 en las series 1, 2 y 3; en la serie 3 dos repeticiones no se identificaron como picos separados de la envolvente. Se excluyeron 9: 7 por duración anómala (fuera de ±30 % de la mediana), 1 por saturación y 1 por un hueco en la transmisión. Quedaron 49 repeticiones válidas (19, 15 y 15 por serie). La duración mediana de una repetición fue de 1.97 s.
 
 ### Activación por etapa
 

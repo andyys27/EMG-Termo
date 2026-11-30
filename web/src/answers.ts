@@ -11,6 +11,15 @@ export function names(s: Session) {
     roi: s.thermal.rois.find((r) => r === m1) ?? s.thermal.rois[0] };
 }
 
+/** Repeticiones: las que se hicieron, las que detectó el EMG y las que entraron al análisis. */
+export function repsText(s: Session, short = false): string {
+  const { planned, total, valid } = s.reps;
+  if (short) return planned ? `${planned} repeticiones` : `${total} repeticiones`;
+  return planned && planned !== total
+    ? `${planned} repeticiones (${total} detectadas en el EMG, ${valid} usadas en el análisis)`
+    : `${total} repeticiones (${valid} usadas en el análisis)`;
+}
+
 /** Pregunta de cada hipótesis, con los nombres de la sesión. */
 export function questions(s: Session): Record<string, string> {
   const n = names(s);

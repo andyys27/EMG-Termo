@@ -53,6 +53,16 @@ def stage_role(stage: str, template: dict | None) -> str:
     return {"REST": "rest", "MVC": "mvc", "PAUSA": "pause", "RECOVERY": "recovery"}.get(base, "task" if base.startswith("SERIE") else "other")
 
 
+def planned_reps(template: dict | None, cfg: dict) -> int | None:
+    """Repeticiones que pedía el protocolo (las realizadas): suma de max_reps de las etapas de tarea de la
+    plantilla o, sin plantilla, series × repeticiones por serie del protocolo."""
+    if template:
+        n = [st.get("max_reps") for st in template.get("stages", []) if st.get("role") == "task"]
+        return int(sum(n)) if n and all(n) else None
+    ex = cfg.get("exercise") or {}
+    return int(ex["series"] * ex["reps_per_series"]) if ex.get("series") and ex.get("reps_per_series") else None
+
+
 def r(x, nd=4):
     try:
         x = float(x)
@@ -231,7 +241,7 @@ def export(session: Path) -> dict:
                "loss_pct": r(qc["checks"]["packet_loss_pct"]["value"], 2),
                "max_gap_ms": r(qc["checks"]["max_gap_ms"]["value"], 0), "fs_hz": sess_meta.get("fs_hz"),
                "n_ch": sess_meta.get("n_ch")},
-        "reps": {"total": int(len(reps)), "valid": int(reps["valid"].sum()),
+        "reps": {"total": int(len(reps)), "valid": int(reps["valid"].sum()), "planned": planned_reps(sess_meta.get("protocol_template"), proto_cfg),
                  "by_series": [{"series": int(s), "total": int(len(g)), "valid": int(g["valid"].sum()),
                                 "median_s": r(g["duration_s"].median(), 2)} for s, g in reps.groupby("series")],
                  "excluded": {k: int(n) for k, n in excl.items() if k},

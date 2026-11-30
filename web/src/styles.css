@@ -311,3 +311,22 @@ label.btn { cursor: pointer; }
 .anchor { scroll-margin-top: 140px; }
 .anchor + .anchor { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
 a.btn { text-decoration: none; }
+
+/* Barra de Analizar e impresión del informe */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 20px 0 0; }
+.print-only { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff; }
+  header.top, .no-print, .page-intro .lead, .dropzone, .tabs-row, .toolbar, .btn, button:not(.link-btn), .nudge, .seg, label.btn,
+  .signal-hit, .chan-picker, .table-toggle > summary, input[type="file"], .roi-form, .source-list, footer { display: none !important; }
+  .print-only { display: block; }
+  .print-header h1 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 0 0 4px; }
+  .print-header { margin-bottom: 16px; }
+  .card { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; page-break-inside: avoid; }
+  .grid2.cols { grid-template-columns: 1fr 1fr; }
+  .thumbs { grid-template-columns: repeat(4, 1fr); }
+  input, select { border: none !important; background: none !important; padding: 0 !important; appearance: none; }
+  .app { max-width: none; padding: 0; }
+}
+@media print { .link-btn { color: var(--ink); } .preview-table { display: none; } }
