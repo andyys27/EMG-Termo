@@ -124,7 +124,7 @@ export default function Combinado({ initial, onState }: { initial?: Project; onS
           <Card title="Línea de tiempo común" subtitle={`Arriba: RMS de cada músculo (% de su referencia). Abajo: ΔT de cada ROI respecto a ${termo.ref.label}. Las líneas verticales son los termogramas; las bandas, las etapas.`}>
             <Legend items={integ.chs.map((c) => ({ name: c, color: emg.colors[c], kind: "line" as const }))} />
             <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={integ.rmsSeries} syncId="comb" margin={{ top: 12, right: 24, bottom: 0, left: 0 }}>
+              <LineChart data={integ.rmsSeries} syncId="comb" margin={{ top: 24, right: 24, bottom: 0, left: 0 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="t" type="number" domain={syncedDomain} {...AXIS} tickFormatter={(v) => `${Math.round(v)}`} unit=" s" />
                 <YAxis {...AXIS} width={72} tickFormatter={(v) => `${Math.round(v)} %`} />

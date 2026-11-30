@@ -93,11 +93,11 @@ thermal:
     - { name: T5, event: THERMAL_T5, when: antes de la serie 1 }
     - { name: T6, event: THERMAL_T6, when: después de la serie 3 }
     - { name: T7, event: THERMAL_T7, when: al final del enfriamiento }
-  # Muestras intermedias: PENDIENTE confirmar si la H6 graba en continuo.
+  # Muestras intermedias: Solo capturas sueltas; la TK6 no se usó en modo de grabación continua.
   acquisition_mode: snapshots  # snapshots | continuous
   continuous:
-    enabled: false             # true si la H6 graba secuencia radiométrica
-    frame_rate_hz: null        # PENDIENTE: según la H6
+    enabled: false             # true si la cámara graba secuencia radiométrica
+    frame_rate_hz: null        # Según la cámara
     stage_stats: true          # Con secuencia térmica: estadísticos por ROI en cada etapa de `stages`
   intermediate_snapshots: []   # Solo modo snapshots: lista de { stage, offset_s } si se toman capturas extra
   views: [ANT]                 # Protocolo v2.0: solo vista anterior

@@ -3,7 +3,7 @@
 data/<sujeto>_<AAAAMMDD_HHMMSS>/
     emg_raw.csv, frames.csv, events.csv, session.json   EMG y eventos (los escribe el lanzador)
     thermal/
-        raw/                             Exportación de AnalyzIR/H6 tal como sale (no renombrar):
+        raw/                             Exportación de AnalyzIR (FOTRIC TK6) tal como sale (no renombrar):
                                          IR_*.jpg, <nombre>.csv (matriz de temperaturas), reporte .txt
         index.csv                        Una fila por captura: archivo, momento, vista, metadatos
     processed/

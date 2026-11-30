@@ -58,9 +58,9 @@ analog:
   drl: true
 
 thermal_camera:
-  model: Fotric H6
+  model: FOTRIC TK6
   control: manual              # Software propio; se asocia por hora (events.csv)
-  emissivity: 0.98             # Confirmar con documentación de la H6
+  emissivity: 0.98             # Valor usado en S01 (guardado también en el JPG radiométrico)
   export_format: csv_matrix    # AnalyzIR: matriz 384×288 en °C, coma decimal (ver processing/thermal/loader.py)
   resolution_px: [384, 288]
   room_temp_c: [20, 24]

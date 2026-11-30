@@ -1,7 +1,14 @@
-# EMG-Termo · sitio de resultados (Vercel)
+# EMG-Termo · sitio web (Vercel)
 
-Vista de consulta de solo lectura con los resultados agregados de cada sesión. React + Vite + Recharts,
-sin servidor: lee `public/data/<sujeto>.json`, que genera `analysis/export_dashboard.py`.
+React + Vite + Recharts, sin servidor. Cuatro páginas:
+
+- **Inicio** y **Resultados**: resultados agregados de la sesión publicada; leen `public/data/<sujeto>.json`,
+  que genera `analysis/export_dashboard.py`.
+- **Analizar**: EMG de cualquier equipo, termografía de cualquier cámara o ambos, procesados en el navegador
+  (los archivos no se suben). El análisis se guarda en un archivo `.emgtermo` y se imprime como informe.
+- **Captura**: control del circuito a través del agente local (abajo).
+
+Resultados, Analizar y Captura se cargan solo al abrirlos.
 
 ## Actualizar los datos
 
@@ -49,13 +56,16 @@ python -m emgthermo.agent --origin https://<tu-sitio>.vercel.app # o sin --origi
 ```
 
 1. El agente imprime un **token**; pégalo una vez en la pestaña Captura (se guarda en ese navegador).
-2. **Registro**: sujeto + IP del nodo (o «Nodo simulado» para probar) → Conectar → Medir offset → Iniciar
-   grabación. El botón grande sigue el protocolo v2.0 (T1, Reposo, T2, T3, CVM, T4, Descanso, T5, Serie 1…
-   T7) y cada clic escribe la marca en `events.csv`. Señal en vivo de VL y BF, pérdida de tramas y RSSI.
-   «Detener y guardar» cierra la sesión y corre el QC.
-3. **Termografía**: arrastra la exportación de AnalyzIR (.csv + .jpg), asigna el momento T1–T7 de cada
-   matriz, ajusta las ROI y pulsa «Analizar termografía».
-4. **Procesar**: corre `make_report.py` (QC, EMG, termografía, integración, informe). «Exportar para el
+2. **Registro**: sujeto, IP del nodo (o «Nodo simulado» para probar) y plantilla de protocolo → Conectar →
+   «Ver señal (sin grabar)» para revisar electrodos → Medir offset → Iniciar grabación. El botón grande sigue
+   los pasos de la plantilla y cada clic escribe la marca en `events.csv`; las «Marcas libres» permiten salir
+   del guion o capturar sin protocolo. Señal en vivo, pérdida de tramas y RSSI. «Detener y guardar» cierra la
+   sesión y corre el QC.
+3. **Termografía**: arrastra la exportación de la cámara (.csv + .jpg), asigna el momento de cada matriz
+   (los de la plantilla o uno propio), ajusta las ROI y pulsa «Analizar termografía».
+4. **Protocolos**: crea, duplica o edita plantillas (etapas con rol, duración y termogramas antes o
+   después de cada etapa). Se guardan en `config/protocols/`.
+5. **Procesar**: corre `make_report.py` (QC, EMG, termografía, integración, informe). «Exportar para el
    sitio» escribe `web/public/data/<sujeto>.json`; después `git push` para que Vercel lo muestre.
 
 Seguridad: el agente escucha solo en `127.0.0.1`, exige el token en cada petición y solo acepta los orígenes

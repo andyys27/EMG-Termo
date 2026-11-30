@@ -1,6 +1,6 @@
-"""Lectura de la exportación de AnalyzIR / Fotric H6.
+"""Lectura de la exportación de AnalyzIR / FOTRIC TK6.
 
-CSV de matriz ("global(s).csv"): una fila por renglón de la imagen (288 × 384 en la H6), sin
+CSV de matriz ("global(s).csv"): una fila por renglón de la imagen (288 × 384 en la TK6), sin
 encabezado. AnalyzIR con configuración regional en español escribe la coma decimal y también usa
 la coma como separador, de modo que «23,2,23,4» son dos valores (23.2 y 23.4). Siempre hay un
 solo decimal, lo que permite reconstruir los pares. También se aceptan CSV con «;» como separador
