@@ -45,7 +45,7 @@ def _shade(ax, stages, labels=False):
 
 
 def _save(fig, path):
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
 
@@ -62,7 +62,8 @@ def pipeline_overview(path, sess, chans, stages, reps_df):
         col = _mcolor(c.muscle, j)
         ax = axes[:, j]
         ax[0].plot(sess.t[::step], c.mv[::step] - np.median(c.mv), lw=0.3, color="0.4")
-        ax[0].set(title=f"{c.muscle}: señal cruda (sin offset)", ylabel="mV")
+        ax[0].set_title(f"{c.muscle}: señal cruda (sin offset)", pad=20)
+        ax[0].set(ylabel="mV")
         ax[1].plot(sess.t[::step], c.y[::step], lw=0.3, color=col)
         ax[1].set(title=f"Filtrada {c.band[0]:g}–{c.band[1]:g} Hz", ylabel="mV")
         ax[2].plot(sess.t[::step], np.abs(c.y[::step]), lw=0.3, color="0.7", label="rectificada")
