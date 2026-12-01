@@ -117,7 +117,7 @@ python analysis/export_dashboard.py                  # resultados agregados para
 cd web && npm install && npm run dev
 ```
 
-Se publica en Vercel con `web` como directorio raíz y una contraseña en `DASHBOARD_PASSWORD` (ver [web/README.md](web/README.md)). La pestaña **Analizar** funciona sin agente ni instalación: los archivos se procesan en el navegador, el análisis se puede guardar en un archivo `.emgtermo` y reabrir, e imprimir como informe.
+Se publica en Vercel con `web` como directorio raíz, con acceso público (ver [web/README.md](web/README.md)). La pestaña **Analizar** funciona sin agente ni instalación: los archivos se procesan en el navegador, el análisis se puede guardar en un archivo `.emgtermo` y reabrir, e imprimir como informe.
 
 ## Estudio piloto (S01)
 
@@ -134,6 +134,6 @@ Las limitaciones principales están en el informe: un solo participante, CVM no 
 ## Datos y privacidad
 
 - `data/` no se versiona: ahí están las señales crudas, los termogramas y los datos del participante (solo con código, sin nombre).
-- El sitio publica únicamente resultados agregados (`web/public/data/*.json`) y pide contraseña.
+- El sitio publica únicamente resultados agregados (`web/public/data/*.json`), codificados y sin señales crudas ni termogramas; es de acceso público.
 - El agente local escucha solo en `127.0.0.1` y exige un token; los datos de captura no salen de la computadora del laboratorio.
 - El nodo EMG funciona con baterías y el lado del participante está aislado (ISO124): nada conectado a la persona se alimenta de la red eléctrica.
