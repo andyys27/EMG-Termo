@@ -10,6 +10,7 @@ export default function Fatiga({ s }: { s: Session }) {
     if (!v.length) return [0, 100];
     return [Math.max(0, Math.floor((Math.min(...v) - 3) / 5) * 5), Math.ceil((Math.max(...v) + 3) / 5) * 5];
   };
+  const yTicks = (m: string) => { const [a, b] = yDomain(m); const step = b - a > 40 ? 10 : 5; return Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step); };
   return (
     <section className="block" id="fatiga">
       <h2>Frecuencia mediana y fatiga</h2>
@@ -23,7 +24,7 @@ export default function Fatiga({ s }: { s: Session }) {
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="rep" type="number" domain={[1, 20]} ticks={[1, 5, 10, 15, 20]} {...AXIS}
                   label={{ value: "Repetición", position: "insideBottom", offset: 0, fill: "var(--ink-2)", fontSize: 12 }} height={42} />
-                <YAxis dataKey="mdf" type="number" domain={yDomain(m)} allowDataOverflow tickCount={6} {...AXIS} width={60} tickFormatter={(v) => `${v} Hz`} />
+                <YAxis dataKey="mdf" type="number" domain={yDomain(m)} allowDataOverflow ticks={yTicks(m)} {...AXIS} width={60} tickFormatter={(v) => `${v} Hz`} />
                 <Tooltip cursor={false} content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const p = payload[0].payload as { rep: number; mdf: number; series: number };
