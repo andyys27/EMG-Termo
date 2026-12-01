@@ -87,7 +87,7 @@ pio device monitor                               # muestra la IP del nodo
 Desde la página web (pestaña **Captura**), con el agente local en la computadora del laboratorio:
 
 ```bash
-python -m emgthermo.agent --origin https://<tu-sitio>.vercel.app
+python -m emgthermo.agent --origin https://emg-termo.vercel.app
 ```
 
 El agente imprime un token que se pega una vez en la página. La captura sigue una plantilla de protocolo (la del estudio u otra creada en la pestaña **Protocolos**) o el modo libre. Detalles en [web/README.md](web/README.md).
