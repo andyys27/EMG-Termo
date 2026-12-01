@@ -2,7 +2,7 @@
 
 ## Diseño y participante
 
-Estudio piloto exploratorio de medidas repetidas intra-sujeto, conforme al protocolo BI2005-EMG-Equipo 4 (versión 2.0). Participó una voluntaria de 20 años (código S01) con una lesión de fibrosis en la pierna izquierda. Firmó el consentimiento informado y respondió el cuestionario de salud previo, sin cumplir criterios de exclusión. Como indica el protocolo, los electrodos se colocaron en la pierna sin lesión: se evaluó la pierna derecha. La pierna izquierda llevaba kinesiotape sobre la cara lateral del muslo y la rodilla. La sesión se realizó el 25 de noviembre de 2026 en una sala a 20–24 °C, después de 10 minutos de aclimatación.
+Estudio piloto exploratorio de medidas repetidas intra-sujeto, conforme al protocolo BI2005-EMG-Equipo 4 (versión 2.0). Participó una voluntaria de 20 años (código S01) con una lesión de fibrosis en la pierna izquierda. Firmó el consentimiento informado y respondió el cuestionario de salud previo, sin cumplir criterios de exclusión. Como indica el protocolo, los electrodos se colocaron en la pierna sin lesión: se evaluó la pierna derecha. La pierna izquierda llevaba kinesiotape sobre la cara lateral del muslo y la rodilla. La sesión se realizó el 25 de noviembre de 2026 en una sala a 23 °C, después de 10 minutos de aclimatación.
 
 ## Sistema de adquisición de EMG
 
@@ -33,7 +33,7 @@ Se siguió la secuencia del protocolo en un registro EMG continuo:
 4. tres series de 20 sentadillas con peso corporal hasta 90° de flexión de rodilla, con brazos cruzados y descansos de ≈ 15 s entre series;
 5. enfriamiento de pie y quieto.
 
-La profundidad se verificó con goniómetro durante la familiarización. Las sentadillas se hicieron a un ritmo de ≈ 2 s por repetición, más rápido que los 4 s que pide el protocolo (ver Limitaciones). El registro EMG duró 295.5 s.
+La profundidad se verificó con goniómetro durante la familiarización. Las sentadillas se hicieron a un ritmo de ≈ 2 s por repetición, más rápido que los 4 s que pide el protocolo. El registro EMG duró 295.5 s.
 
 Antes y después de las etapas se tomaron 7 termogramas (T1 a T7):
 

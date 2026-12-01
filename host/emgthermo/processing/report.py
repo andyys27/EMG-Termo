@@ -159,10 +159,14 @@ def _emg_findings(session: Path) -> dict:
     xt = json.loads(meta_p.read_text()).get("crosstalk", {}) if meta_p.exists() else {}
     for key, x in xt.items():
         src, dst = ("ch1", "ch2") if key == "ch2_from_ch1" else ("ch2", "ch1")
-        out["obs"].append(f"Se corrigió la fuga del ADC de {src} hacia {dst} ({x['mode']}, k mediana "
-                          f"{x['k_median']:.3f}, p95 {x['k_p95']:.3f}): en la banda EMG quitó el "
-                          f"{x['var_removed_pct']:.1f} % de la varianza de {dst}. Sin esta corrección {dst} "
-                          f"copiaba a {src} durante las sentadillas (r ≈ 0.99).")
+        msg = (f"Se corrigió la fuga del ADC de {src} hacia {dst} ({x['mode']}, k mediana "
+               f"{x['k_median']:.3f}, p95 {x['k_p95']:.3f}): en la banda EMG quitó el "
+               f"{x['var_removed_pct']:.1f} % de la varianza de {dst}.")
+        if x["var_removed_pct"] >= 10:
+            msg += f" Sin esta corrección {dst} seguía en buena parte a {src} durante las sentadillas."
+        else:
+            msg += " La fuga fue despreciable: los canales ya eran independientes."
+        out["obs"].append(msg)
     for m, r in refs.items():
         allr = r.get("all_mv", {})
         if allr.get("mvc") and allr.get("mean_valid_peaks") and allr["mvc"] < allr["mean_valid_peaks"]:

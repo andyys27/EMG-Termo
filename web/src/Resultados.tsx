@@ -45,7 +45,7 @@ export default function Resultados({ d }: { d: Session }) {
   const Q = questions(d);
   const emgIds = ["vl_pico", "bf_menor", "fatiga_vl", "reposo_vl"].filter((id) => d.hypotheses.some((h) => h.id === id));
   const q = (id: string, k: number) => (
-    <Question key={id} n={k} q={Q[id] ?? d.hypotheses.find((h) => h.id === id)?.text} result={result(d, id)} answer={(ans as Record<string, string>)[id] ?? d.hypotheses.find((h) => h.id === id)?.data} />
+    <Question key={id} n={k} q={Q[id] ?? d.hypotheses.find((h) => h.id === id)?.text} result={id === "fatiga_vl" && d.hypotheses.some((h) => h.id === "fatiga_bf") && result(d, "fatiga_bf") !== result(d, id) ? `en parte: ${result(d, id)} en VL, ${result(d, "fatiga_bf")} en BF` : result(d, id)} answer={(ans as Record<string, string>)[id] ?? d.hypotheses.find((h) => h.id === id)?.data} />
   );
   return (
                 <>

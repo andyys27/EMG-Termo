@@ -2,7 +2,7 @@
 
 Cada cifra citada en el informe se recalculó desde los resultados de `processed/` de la sesión S01_20261125_133815 (o desde los datos crudos cuando se indica `emg_raw.csv`). Las rutas son relativas a `data/S01_20261125_133815/processed/`.
 
-- Resultados generados el 2026-11-30T14:40:30-06:00 con el commit `ee4c7ab` (cambios sin commit: sí), protocolo `BI2005-EMG-E4-v2.0-2026-11-27`.
+- Resultados generados el 2026-11-30T20:17:29-06:00 con el commit `9df642c` (cambios sin commit: sí), protocolo `BI2005-EMG-E4-v2.0-2026-11-27`.
 - Para regenerarlos: `python analysis/make_report.py --clean`; para verificar este anexo: `python analysis/check_provenance.py`.
 - Cifras verificadas: 87; con diferencias: 0.
 
@@ -13,40 +13,40 @@ Cada cifra citada en el informe se recalculó desde los resultados de `processed
 | Duración del registro EMG (s) | 295.5 | 295.5 | ✓ | `qc/qc_report.json` | duration_s |
 | Tramas perdidas (%) | 0.11 | 0.11 | ✓ | `qc/qc_report.json` | checks.packet_loss_pct |
 | Hueco más largo (ms) | 130 | 130 | ✓ | `qc/qc_report.json` | checks.max_gap_ms |
-| Mínimo ch1 en la serie 1 (cuentas) | 1276 | 1276 | ✓ | `emg_raw.csv` | mín. de ch1 en SERIE_1 |
-| Máximo ch1 en la serie 1 (cuentas) | 31360 | 31360 | ✓ | `emg_raw.csv` | máx. de ch1 en SERIE_1 |
-| r entre canales en reposo, sin corregir | 0.30 | 0.30 | ✓ | `emg_raw.csv` | corr. filtrada 20–300 Hz en REST |
-| r entre canales en las series, sin corregir | 0.99 | 0.99 | ✓ | `emg_raw.csv` | media de las 3 series |
-| k mediana de la fuga | 0.20 | 0.20 | ✓ | `emg/pipeline.json` | crosstalk.ch2_from_ch1.k_median |
-| k percentil 95 | 0.27 | 0.27 | ✓ | `emg/pipeline.json` | crosstalk.ch2_from_ch1.k_p95 |
-| Varianza de ch2 eliminada (%) | 98.2 | 98.2 | ✓ | `emg/pipeline.json` | crosstalk.ch2_from_ch1.var_removed_pct |
-| r corregida mínima | -0.04 | -0.04 | ✓ | `emg/tablas/correlacion_canales.csv` | mín. de r |
-| r corregida máxima | 0.01 | 0.01 | ✓ | `emg/tablas/correlacion_canales.csv` | máx. de r |
-| Repeticiones detectadas | 58 | 58 | ✓ | `emg/tablas/reps.csv` | filas |
-| Repeticiones válidas | 49 | 49 | ✓ | `emg/tablas/reps.csv` | valid = True |
-| Repeticiones en la serie 3 | 18 | 18 | ✓ | `emg/tablas/reps.csv` | series = 3 |
-| Excluidas por duración | 7 | 7 | ✓ | `emg/tablas/reps.csv` | exclusion = duracion |
-| Excluidas por saturación | 1 | 1 | ✓ | `emg/tablas/reps.csv` | exclusion = saturacion |
-| Excluidas por hueco | 1 | 1 | ✓ | `emg/tablas/reps.csv` | exclusion = hueco |
-| Duración mediana de la repetición (s) | 1.97 | 1.97 | ✓ | `emg/tablas/reps.csv` | mediana de duration_s |
-| Referencia VL (mV) | 1.307 | 1.307 | ✓ | `emg/reference.json` | VL.value_mv |
-| Referencia BF (mV) | 0.045 | 0.045 | ✓ | `emg/reference.json` | BF.value_mv |
-| RMS de la CVM, VL (mV, mejor ventana) | 0.060 | 0.060 | ✓ | `emg/reference.json` | VL.all_mv.mvc |
-| RMS reposo VL (mV) | — | 0.016 |  | `emg/tablas/summary_stages.csv` | REST, VL, rms_mean_mv |
-| RMS reposo BF (mV) | — | 0.005 |  | `emg/tablas/summary_stages.csv` | REST, BF, rms_mean_mv |
-| RMS CVM VL (mV) | — | 0.041 |  | `emg/tablas/summary_stages.csv` | MVC, VL, rms_mean_mv |
-| RMS CVM BF (mV) | — | 0.009 |  | `emg/tablas/summary_stages.csv` | MVC, BF, rms_mean_mv |
-| RMS enfriamiento VL (mV) | — | 0.022 |  | `emg/tablas/summary_stages.csv` | RECOVERY, VL, rms_mean_mv |
-| RMS enfriamiento BF (mV) | — | 0.007 |  | `emg/tablas/summary_stages.csv` | RECOVERY, BF, rms_mean_mv |
+| Mínimo ch1 en la serie 1 (cuentas) | 8963 | 8963 | ✓ | `emg_raw.csv` | mín. de ch1 en SERIE_1 |
+| Máximo ch1 en la serie 1 (cuentas) | 23023 | 23023 | ✓ | `emg_raw.csv` | máx. de ch1 en SERIE_1 |
+| r entre canales en reposo, sin corregir | -0.14 | -0.14 | ✓ | `emg_raw.csv` | corr. filtrada 20–300 Hz en REST |
+| r entre canales en las series, sin corregir | -0.00 | -0.00 | ✓ | `emg_raw.csv` | media de las 3 series |
+| k mediana de la fuga | 0.00 | 0.00 | ✓ | `emg/pipeline.json` | crosstalk.ch2_from_ch1.k_median |
+| k percentil 95 | 0.29 | 0.29 | ✓ | `emg/pipeline.json` | crosstalk.ch2_from_ch1.k_p95 |
+| Varianza de ch2 eliminada (%) | 0.9 | 0.9 | ✓ | `emg/pipeline.json` | crosstalk.ch2_from_ch1.var_removed_pct |
+| r corregida mínima | -0.18 | -0.18 | ✓ | `emg/tablas/correlacion_canales.csv` | mín. de r |
+| r corregida máxima | -0.01 | -0.01 | ✓ | `emg/tablas/correlacion_canales.csv` | máx. de r |
+| Repeticiones detectadas | 59 | 59 | ✓ | `emg/tablas/reps.csv` | filas |
+| Repeticiones válidas | 48 | 48 | ✓ | `emg/tablas/reps.csv` | valid = True |
+| Repeticiones en la serie 3 | 20 | 20 | ✓ | `emg/tablas/reps.csv` | series = 3 |
+| Excluidas por duración | 2 | 2 | ✓ | `emg/tablas/reps.csv` | exclusion = duracion |
+| Excluidas por saturación | 7 | 7 | ✓ | `emg/tablas/reps.csv` | exclusion = saturacion |
+| Excluidas por hueco | 2 | 2 | ✓ | `emg/tablas/reps.csv` | exclusion = hueco |
+| Duración mediana de la repetición (s) | 2.02 | 2.02 | ✓ | `emg/tablas/reps.csv` | mediana de duration_s |
+| Referencia VL (mV) | 0.913 | 0.913 | ✓ | `emg/reference.json` | VL.value_mv |
+| Referencia BF (mV) | 0.607 | 0.607 | ✓ | `emg/reference.json` | BF.value_mv |
+| RMS de la CVM, VL (mV, mejor ventana) | 0.556 | 0.556 | ✓ | `emg/reference.json` | VL.all_mv.mvc |
+| RMS reposo VL (mV) | — | 0.066 |  | `emg/tablas/summary_stages.csv` | REST, VL, rms_mean_mv |
+| RMS reposo BF (mV) | — | 0.016 |  | `emg/tablas/summary_stages.csv` | REST, BF, rms_mean_mv |
+| RMS CVM VL (mV) | — | 0.356 |  | `emg/tablas/summary_stages.csv` | MVC, VL, rms_mean_mv |
+| RMS CVM BF (mV) | — | 0.079 |  | `emg/tablas/summary_stages.csv` | MVC, BF, rms_mean_mv |
+| RMS enfriamiento VL (mV) | — | 0.154 |  | `emg/tablas/summary_stages.csv` | RECOVERY, VL, rms_mean_mv |
+| RMS enfriamiento BF (mV) | — | 0.043 |  | `emg/tablas/summary_stages.csv` | RECOVERY, BF, rms_mean_mv |
 | RMS medio en las series, VL (mV) | 0.52 | 0.52 | ✓ | `emg/tablas/summary_stages.csv` | media de SERIE_1–3 |
-| RMS medio en las series, BF (mV) | 0.023 | 0.023 | ✓ | `emg/tablas/summary_stages.csv` | media de SERIE_1–3 |
-| VL pico / inicio | 4.8 | 4.8 | ✓ | `emg/tablas/features_phase.csv` | cociente de medias |
-| VL pico / recuperación | 3.7 | 3.7 | ✓ | `emg/tablas/features_phase.csv` | cociente de medias |
-| VL pico / reposo | 66 | 66 | ✓ | `features_phase + summary_stages` | pico (%) / REST (%) |
-| Latencias medibles (casos válidos) | 7 | 7 | ✓ | `emg/tablas/onsets.csv` | onset_status = ok, valid |
-| Casos válidos (rep. × músculo) | 98 | 98 | ✓ | `emg/tablas/onsets.csv` | valid = True |
-| Umbral de inicio VL (mV) | 0.021 | 0.021 | ✓ | `emg/tablas/onsets.csv` | threshold_mv, VL |
-| Umbral de inicio BF (mV) | 0.006 | 0.006 | ✓ | `emg/tablas/onsets.csv` | threshold_mv, BF |
+| RMS medio en las series, BF (mV) | 0.31 | 0.31 | ✓ | `emg/tablas/summary_stages.csv` | media de SERIE_1–3 |
+| VL pico / inicio | 3.1 | 3.1 | ✓ | `emg/tablas/features_phase.csv` | cociente de medias |
+| VL pico / recuperación | 1.5 | 1.5 | ✓ | `emg/tablas/features_phase.csv` | cociente de medias |
+| VL pico / reposo | 12 | 12 | ✓ | `features_phase + summary_stages` | pico (%) / REST (%) |
+| Latencias medibles (casos válidos) | 23 | 23 | ✓ | `emg/tablas/onsets.csv` | onset_status = ok, valid |
+| Casos válidos (rep. × músculo) | 96 | 96 | ✓ | `emg/tablas/onsets.csv` | valid = True |
+| Umbral de inicio VL (mV) | 0.168 | 0.168 | ✓ | `emg/tablas/onsets.csv` | threshold_mv, VL |
+| Umbral de inicio BF (mV) | 0.023 | 0.023 | ✓ | `emg/tablas/onsets.csv` | threshold_mv, BF |
 | Diferencia máxima T1–T2 entre ROI (°C) | 0.07 | 0.07 | ✓ | `thermal/tablas/roi_stats.csv` | máx. |T2 − T1| de las medias |
 | Corrimiento horizontal máximo (px) | 18 | 18 | ✓ | `thermal/tablas/capturas.csv` | máx. dx_px |
 | Corrimiento vertical máximo (px) | 16 | 16 | ✓ | `thermal/tablas/capturas.csv` | máx. dy_px |
@@ -55,28 +55,28 @@ Cada cifra citada en el informe se recalculó desde los resultados de `processed
 
 | Cifra | Informe | Recalculado | Estado | Fuente | Cálculo |
 | --- | --- | --- | --- | --- | --- |
-| RMS VL inicio (% ref) | 16.5 | 16.5 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, VL, inicio, valid |
-| RMS VL pico (% ref) | 79.6 | 79.6 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, VL, pico, valid |
-| RMS VL recuperacion (% ref) | 21.7 | 21.7 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, VL, recuperacion, valid |
-| RMS BF inicio (% ref) | 33.0 | 33.0 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, BF, inicio, valid |
-| RMS BF pico (% ref) | 82.3 | 82.3 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, BF, pico, valid |
-| RMS BF recuperacion (% ref) | 36.7 | 36.7 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, BF, recuperacion, valid |
-| RMS VL pico (mV) | 1.040 | 1.040 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_mv |
-| RMS BF pico (mV) | 0.037 | 0.037 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_mv |
+| RMS VL inicio (% ref) | 27.2 | 27.2 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, VL, inicio, valid |
+| RMS VL pico (% ref) | 84.1 | 84.1 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, VL, pico, valid |
+| RMS VL recuperacion (% ref) | 54.9 | 54.9 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, VL, recuperacion, valid |
+| RMS BF inicio (% ref) | 25.8 | 25.8 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, BF, inicio, valid |
+| RMS BF pico (% ref) | 76.1 | 76.1 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, BF, pico, valid |
+| RMS BF recuperacion (% ref) | 53.1 | 53.1 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_pct, BF, recuperacion, valid |
+| RMS VL pico (mV) | 0.767 | 0.767 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_mv |
+| RMS BF pico (mV) | 0.462 | 0.462 | ✓ | `emg/tablas/features_phase.csv` | media de rms_mean_mv |
 
 ## Tabla R3
 
 | Cifra | Informe | Recalculado | Estado | Fuente | Cálculo |
 | --- | --- | --- | --- | --- | --- |
-| MDF VL serie 1 (Hz) | 49.5 | 49.5 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, serie 1, valid |
-| MDF VL serie 2 (Hz) | 50.7 | 50.7 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, serie 2, valid |
-| MDF VL serie 3 (Hz) | 49.6 | 49.6 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, serie 3, valid |
-| MDF BF serie 1 (Hz) | 91.6 | 91.6 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, BF, serie 1, valid |
-| MDF BF serie 2 (Hz) | 95.4 | 95.4 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, BF, serie 2, valid |
-| MDF BF serie 3 (Hz) | 96.1 | 96.1 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, BF, serie 3, valid |
-| MDF VL pico (Hz) | 39.9 | 39.9 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, pico |
-| MDF VL inicio (Hz) | 45.8 | 45.8 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, inicio |
-| MDF VL recuperación (Hz) | 63.9 | 63.9 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, recuperacion |
+| MDF VL serie 1 (Hz) | 43.0 | 43.0 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, serie 1, valid |
+| MDF VL serie 2 (Hz) | 41.1 | 41.1 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, serie 2, valid |
+| MDF VL serie 3 (Hz) | 43.2 | 43.2 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, serie 3, valid |
+| MDF BF serie 1 (Hz) | 46.3 | 46.3 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, BF, serie 1, valid |
+| MDF BF serie 2 (Hz) | 44.4 | 44.4 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, BF, serie 2, valid |
+| MDF BF serie 3 (Hz) | 43.1 | 43.1 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, BF, serie 3, valid |
+| MDF VL pico (Hz) | 35.6 | 35.6 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, pico |
+| MDF VL inicio (Hz) | 43.4 | 43.4 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, inicio |
+| MDF VL recuperación (Hz) | 48.3 | 48.3 | ✓ | `emg/tablas/features_phase.csv` | media de mdf_hz, VL, recuperacion |
 
 ## Tabla R4
 

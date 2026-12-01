@@ -123,13 +123,13 @@ Se publica en Vercel con `web` como directorio raíz y una contraseña en `DASHB
 
 Una participante, 3 series de 20 sentadillas parciales, 7 termogramas de la vista anterior de los muslos. Resultados principales (detalle en [docs/](docs/)):
 
-- El RMS del VL fue máximo en la fase de pico de la repetición: 79.6 % de la referencia, frente a 16.5 % al inicio y 21.7 % en la recuperación.
-- El BF tuvo una activación mucho menor en amplitud (0.023 frente a 0.52 mV del VL en las series).
-- No hubo signos de fatiga: la frecuencia mediana del VL fue de 49.5, 50.7 y 49.6 Hz en las tres series.
-- La piel sobre el VL no se calentó: se enfrió 0.29 °C después de las series y 0.58 °C al final, más que el muslo de control (0.13 y 0.23 °C).
-- La transmisión perdió el 0.11 % de las tramas.
+- El RMS del VL fue máximo en la fase de pico de la repetición: 84.1 % de la referencia, frente a 27.2 % al inicio y 54.9 % en la recuperación.
+- El BF se activó al mismo tiempo que el VL pero con menor amplitud (0.31 frente a 0.52 mV en las series), compatible con co-contracción. Los canales son independientes (r ≈ 0 entre canales).
+- Fatiga solo en el BF: su frecuencia mediana bajó de 46.3 a 44.4 y 43.1 Hz en las tres series; la del VL no mostró tendencia (43.0, 41.1 y 43.2 Hz).
+- Sala a 23 °C. La piel sobre el VL no se calentó: se enfrió 0.29 °C después de las series y 0.58 °C al final, más que el muslo de control (0.13 y 0.23 °C).
+- La transmisión perdió el 0.11 % de las tramas (hueco máximo de 130 ms).
 
-Las limitaciones principales están en el informe: un solo participante, CVM no válida como referencia, saturación y fuga entre canales en el canal 1, y escala de amplitud nominal.
+Las limitaciones principales están en el informe: un solo participante, CVM no válida como referencia, artefacto de movimiento, fases y latencia aproximadas sin ángulo de rodilla, escala de amplitud nominal, huecos de transmisión, termografía con encuadre variable y ROI de control en la pierna lesionada.
 
 ## Datos y privacidad
 

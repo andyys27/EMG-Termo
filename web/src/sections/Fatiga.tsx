@@ -4,7 +4,12 @@ import { AXIS, Card, GRID, Legend, SERIES_COLOR, TableView, Tip, fmt, signed, mu
 
 export default function Fatiga({ s }: { s: Session }) {
   const MUSCLE_NAME = muscleNames(s);
-  const yMax = Math.ceil(Math.max(...s.muscles.flatMap((m) => s.fatigue[m].flatMap((f) => f.points.map((p) => p.mdf)))) / 20) * 20;
+  // Eje Y ajustado a los datos de cada músculo (múltiplos de 5 Hz con margen), para que no se vean aplastados en el 0.
+  const yDomain = (m: string): [number, number] => {
+    const v = s.fatigue[m].flatMap((f) => f.points.map((p) => p.mdf));
+    if (!v.length) return [0, 100];
+    return [Math.max(0, Math.floor((Math.min(...v) - 3) / 5) * 5), Math.ceil((Math.max(...v) + 3) / 5) * 5];
+  };
   return (
     <section className="block" id="fatiga">
       <h2>Frecuencia mediana y fatiga</h2>
@@ -13,12 +18,12 @@ export default function Fatiga({ s }: { s: Session }) {
         {s.muscles.map((m) => (
           <Card key={m} title={`${MUSCLE_NAME[m]} (${m})`} subtitle={`MDF media por serie: ${s.fatigue[m].map((f) => `${fmt(f.mean, 1)} Hz`).join(" → ")}`}>
             <Legend items={s.fatigue[m].map((f) => ({ name: `Serie ${f.series}`, color: SERIES_COLOR[String(f.series)] }))} />
-            <ResponsiveContainer width="100%" height={240}>
+            <ResponsiveContainer width="100%" height={280}>
               <ComposedChart margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="rep" type="number" domain={[1, 20]} ticks={[1, 5, 10, 15, 20]} {...AXIS}
                   label={{ value: "Repetición", position: "insideBottom", offset: 0, fill: "var(--ink-2)", fontSize: 12 }} height={42} />
-                <YAxis dataKey="mdf" type="number" domain={[0, yMax]} {...AXIS} width={60} tickFormatter={(v) => `${v} Hz`} />
+                <YAxis dataKey="mdf" type="number" domain={yDomain(m)} allowDataOverflow tickCount={6} {...AXIS} width={60} tickFormatter={(v) => `${v} Hz`} />
                 <Tooltip cursor={false} content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const p = payload[0].payload as { rep: number; mdf: number; series: number };

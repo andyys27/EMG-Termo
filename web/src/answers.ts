@@ -60,16 +60,26 @@ export function answers(s: Session) {
   const n = names(s);
   const vl = vlBox(s), bfMv = n.m2 ? s.phase_mv[n.m2]?.pico : undefined, vlMv = s.phase_mv[n.m1]?.pico;
   const mdf = s.fatigue[n.m1]?.map((f) => fmt(f.mean, 1)).join(" → ");
+  const mdf2 = n.m2 ? s.fatigue[n.m2]?.map((f) => fmt(f.mean, 1)).join(" → ") : undefined;
   const dVL = lastDelta(s, n.roi), ctl = s.thermal.rois.find((r) => /control/i.test(r)), dCtl = ctl ? lastDelta(s, ctl) : undefined;
   const cooled = dVL !== undefined && dVL < 0;
   return {
     vl_pico: `${yn(verdict(s, "vl_pico"))}. En el pico llega al ${fmt(b?.pico.mean, 1)} % de su referencia, contra ${fmt(b?.inicio.mean, 1)} % al inicio y ${fmt(b?.recuperacion.mean, 1)} % en la recuperación.`,
     bf_menor: `${yn(verdict(s, "bf_menor"))}. En el pico, el ${n.n2} tiene ${fmt(bfMv, 3)} mV frente a ${fmt(vlMv, 3)} mV del ${n.n1}.`,
-    fatiga_vl: `${yn(verdict(s, "fatiga_vl"))}. La frecuencia mediana del ${n.n1} fue ${mdf} Hz en las series.`,
+    fatiga_vl: fatigueAnswer(s, mdf, mdf2),
     reposo_vl: `${yn(verdict(s, "reposo_vl"))}. Al final el ${n.n1} quedó en ${fmt(stageMv(s, "recovery"), 3)} mV; en el reposo inicial tenía ${fmt(stageMv(s, "rest"), 3)} mV.`,
     piel_vl: `${yn(verdict(s, "piel_vl"))}. Al final, la piel sobre el ${n.n1} cambió ${fmt(dVL, 2)} °C${dCtl !== undefined ? ` y la zona de control ${fmt(dCtl, 2)} °C` : ""}${verdict(s, "piel_vl") === "no" && cooled ? ": se enfrió en lugar de calentarse" : ""}.`,
     hero: heroAnswer(s, vl !== undefined),
   };
+}
+
+function fatigueAnswer(s: Session, mdf?: string, mdf2?: string): string {
+  const n = names(s);
+  const v1 = verdict(s, "fatiga_vl"), v2 = verdict(s, "fatiga_bf");
+  const head = v2 === "na" ? yn(v1) : v1 === v2 ? yn(v1) : "En parte";
+  let t = `${head}. La frecuencia mediana del ${n.n1} fue ${mdf} Hz en las series`;
+  if (v2 !== "na" && mdf2) t += ` (${v1 === "yes" ? "baja" : "sin tendencia"}); la del ${n.n2}, ${mdf2} Hz (${v2 === "yes" ? "baja de serie a serie" : "sin tendencia"})`;
+  return t + ".";
 }
 
 function heroAnswer(s: Session, hasVL: boolean): string {
@@ -81,9 +91,10 @@ function heroAnswer(s: Session, hasVL: boolean): string {
     : v1 === "no" ? `No con claridad: el ${n.n1} no alcanzó su máximo en el pico de la repetición.` : `En parte para el ${n.n1}.`);
   const extra: string[] = [];
   const v2 = verdict(s, "bf_menor");
-  if (v2 !== "na" && n.m2) extra.push(v2 === "no" ? `el ${n.n2} se activó tanto o más que el ${n.n1}` : `el ${n.n2} se activa mucho menos`);
-  const v3 = verdict(s, "fatiga_vl");
-  if (v3 !== "na") extra.push(v3 === "yes" ? "hubo signos de fatiga entre series" : "no se detectó fatiga");
+  if (v2 !== "na" && n.m2) extra.push(v2 === "no" ? `el ${n.n2} se activó tanto o más que el ${n.n1}` : `el ${n.n2} se activa menos que el ${n.n1}`);
+  const v3 = verdict(s, "fatiga_vl"), v3b = verdict(s, "fatiga_bf");
+  if (v3 !== "na" || v3b !== "na") extra.push(v3 === "yes" && v3b === "yes" ? "hubo signos de fatiga entre series"
+    : v3 === "yes" ? `hubo signos de fatiga en el ${n.n1}` : v3b === "yes" ? `hubo signos de fatiga solo en el ${n.n2}` : "no se detectó fatiga");
   const v5 = verdict(s, "piel_vl");
   if (v5 !== "na") extra.push(v5 === "yes" ? "la piel sobre el músculo se calentó con el ejercicio" : "la piel sobre el músculo no se calentó");
   if (extra.length) parts.push(extra.join(", ").replace(/^./, (c) => c.toUpperCase()).replace(/, ([^,]*)$/, " y $1") + ".");

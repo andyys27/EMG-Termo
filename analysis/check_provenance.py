@@ -77,25 +77,25 @@ def build(session: Path) -> list[dict]:
         (D, "Duración del registro EMG (s)", 295.5, 1, "qc/qc_report.json", "duration_s", qc["duration_s"]),
         (D, "Tramas perdidas (%)", 0.11, 2, "qc/qc_report.json", "checks.packet_loss_pct", qc["checks"]["packet_loss_pct"]["value"]),
         (D, "Hueco más largo (ms)", 130, 0, "qc/qc_report.json", "checks.max_gap_ms", qc["checks"]["max_gap_ms"]["value"]),
-        (D, "Mínimo ch1 en la serie 1 (cuentas)", 1276, 0, "emg_raw.csv", "mín. de ch1 en SERIE_1", ch1_ser.min()),
-        (D, "Máximo ch1 en la serie 1 (cuentas)", 31360, 0, "emg_raw.csv", "máx. de ch1 en SERIE_1", ch1_ser.max()),
-        (D, "r entre canales en reposo, sin corregir", 0.30, 2, "emg_raw.csv", "corr. filtrada 20–300 Hz en REST", r_rest),
-        (D, "r entre canales en las series, sin corregir", 0.99, 2, "emg_raw.csv", "media de las 3 series", r_ser),
-        (D, "k mediana de la fuga", 0.20, 2, "emg/pipeline.json", "crosstalk.ch2_from_ch1.k_median", xt["k_median"]),
-        (D, "k percentil 95", 0.27, 2, "emg/pipeline.json", "crosstalk.ch2_from_ch1.k_p95", xt["k_p95"]),
-        (D, "Varianza de ch2 eliminada (%)", 98.2, 1, "emg/pipeline.json", "crosstalk.ch2_from_ch1.var_removed_pct", xt["var_removed_pct"]),
-        (D, "r corregida mínima", -0.04, 2, "emg/tablas/correlacion_canales.csv", "mín. de r", corr.min()),
-        (D, "r corregida máxima", 0.01, 2, "emg/tablas/correlacion_canales.csv", "máx. de r", corr.max()),
-        (D, "Repeticiones detectadas", 58, 0, "emg/tablas/reps.csv", "filas", len(reps)),
-        (D, "Repeticiones válidas", 49, 0, "emg/tablas/reps.csv", "valid = True", int(reps["valid"].sum())),
-        (D, "Repeticiones en la serie 3", 18, 0, "emg/tablas/reps.csv", "series = 3", int((reps["series"] == 3).sum())),
-        (D, "Excluidas por duración", 7, 0, "emg/tablas/reps.csv", "exclusion = duracion", int(excl.get("duracion", 0))),
-        (D, "Excluidas por saturación", 1, 0, "emg/tablas/reps.csv", "exclusion = saturacion", int(excl.get("saturacion", 0))),
-        (D, "Excluidas por hueco", 1, 0, "emg/tablas/reps.csv", "exclusion = hueco", int(excl.get("hueco", 0))),
-        (D, "Duración mediana de la repetición (s)", 1.97, 2, "emg/tablas/reps.csv", "mediana de duration_s", reps["duration_s"].median()),
-        (D, "Referencia VL (mV)", 1.307, 3, "emg/reference.json", "VL.value_mv", refs["VL"]["value_mv"]),
-        (D, "Referencia BF (mV)", 0.045, 3, "emg/reference.json", "BF.value_mv", refs["BF"]["value_mv"]),
-        (D, "RMS de la CVM, VL (mV, mejor ventana)", 0.060, 3, "emg/reference.json", "VL.all_mv.mvc", refs["VL"]["all_mv"]["mvc"]),
+        (D, "Mínimo ch1 en la serie 1 (cuentas)", 8963, 0, "emg_raw.csv", "mín. de ch1 en SERIE_1", ch1_ser.min()),
+        (D, "Máximo ch1 en la serie 1 (cuentas)", 23023, 0, "emg_raw.csv", "máx. de ch1 en SERIE_1", ch1_ser.max()),
+        (D, "r entre canales en reposo, sin corregir", -0.14, 2, "emg_raw.csv", "corr. filtrada 20–300 Hz en REST", r_rest),
+        (D, "r entre canales en las series, sin corregir", -0.00, 2, "emg_raw.csv", "media de las 3 series", r_ser),
+        (D, "k mediana de la fuga", 0.00, 2, "emg/pipeline.json", "crosstalk.ch2_from_ch1.k_median", xt["k_median"]),
+        (D, "k percentil 95", 0.29, 2, "emg/pipeline.json", "crosstalk.ch2_from_ch1.k_p95", xt["k_p95"]),
+        (D, "Varianza de ch2 eliminada (%)", 0.9, 1, "emg/pipeline.json", "crosstalk.ch2_from_ch1.var_removed_pct", xt["var_removed_pct"]),
+        (D, "r corregida mínima", -0.18, 2, "emg/tablas/correlacion_canales.csv", "mín. de r", corr.min()),
+        (D, "r corregida máxima", -0.01, 2, "emg/tablas/correlacion_canales.csv", "máx. de r", corr.max()),
+        (D, "Repeticiones detectadas", 59, 0, "emg/tablas/reps.csv", "filas", len(reps)),
+        (D, "Repeticiones válidas", 48, 0, "emg/tablas/reps.csv", "valid = True", int(reps["valid"].sum())),
+        (D, "Repeticiones en la serie 3", 20, 0, "emg/tablas/reps.csv", "series = 3", int((reps["series"] == 3).sum())),
+        (D, "Excluidas por duración", 2, 0, "emg/tablas/reps.csv", "exclusion = duracion", int(excl.get("duracion", 0))),
+        (D, "Excluidas por saturación", 7, 0, "emg/tablas/reps.csv", "exclusion = saturacion", int(excl.get("saturacion", 0))),
+        (D, "Excluidas por hueco", 2, 0, "emg/tablas/reps.csv", "exclusion = hueco", int(excl.get("hueco", 0))),
+        (D, "Duración mediana de la repetición (s)", 2.02, 2, "emg/tablas/reps.csv", "mediana de duration_s", reps["duration_s"].median()),
+        (D, "Referencia VL (mV)", 0.913, 3, "emg/reference.json", "VL.value_mv", refs["VL"]["value_mv"]),
+        (D, "Referencia BF (mV)", 0.607, 3, "emg/reference.json", "BF.value_mv", refs["BF"]["value_mv"]),
+        (D, "RMS de la CVM, VL (mV, mejor ventana)", 0.556, 3, "emg/reference.json", "VL.all_mv.mvc", refs["VL"]["all_mv"]["mvc"]),
     ]
     for stage, label in [("REST", "reposo"), ("MVC", "CVM"), ("RECOVERY", "enfriamiento")]:
         for m in ("VL", "BF"):
@@ -103,32 +103,32 @@ def build(session: Path) -> list[dict]:
                          f"{stage}, {m}, rms_mean_mv", st.loc[(stage, m), "rms_mean_mv"]))
     rows += [
         (D, "RMS medio en las series, VL (mV)", 0.52, 2, "emg/tablas/summary_stages.csv", "media de SERIE_1–3", rms_series["VL"]),
-        (D, "RMS medio en las series, BF (mV)", 0.023, 3, "emg/tablas/summary_stages.csv", "media de SERIE_1–3", rms_series["BF"]),
+        (D, "RMS medio en las series, BF (mV)", 0.31, 2, "emg/tablas/summary_stages.csv", "media de SERIE_1–3", rms_series["BF"]),
     ]
     for m in ("VL", "BF"):
         for p, val in zip(("inicio", "pico", "recuperacion"),
-                          {"VL": (16.5, 79.6, 21.7), "BF": (33.0, 82.3, 36.7)}[m]):
+                          {"VL": (27.2, 84.1, 54.9), "BF": (25.8, 76.1, 53.1)}[m]):
             rows.append(("Tabla R2", f"RMS {m} {p} (% ref)", val, 1, "emg/tablas/features_phase.csv",
                          f"media de rms_mean_pct, {m}, {p}, valid", ph.mean()[(m, p)]))
     rows += [
-        ("Tabla R2", "RMS VL pico (mV)", 1.040, 3, "emg/tablas/features_phase.csv", "media de rms_mean_mv", ph_mv[("VL", "pico")]),
-        ("Tabla R2", "RMS BF pico (mV)", 0.037, 3, "emg/tablas/features_phase.csv", "media de rms_mean_mv", ph_mv[("BF", "pico")]),
-        (D, "VL pico / inicio", 4.8, 1, "emg/tablas/features_phase.csv", "cociente de medias", ph.mean()[("VL", "pico")] / ph.mean()[("VL", "inicio")]),
-        (D, "VL pico / recuperación", 3.7, 1, "emg/tablas/features_phase.csv", "cociente de medias", ph.mean()[("VL", "pico")] / ph.mean()[("VL", "recuperacion")]),
-        (D, "VL pico / reposo", 66, 0, "features_phase + summary_stages", "pico (%) / REST (%)", ph.mean()[("VL", "pico")] / st.loc[("REST", "VL"), "rms_mean_pct"]),
+        ("Tabla R2", "RMS VL pico (mV)", 0.767, 3, "emg/tablas/features_phase.csv", "media de rms_mean_mv", ph_mv[("VL", "pico")]),
+        ("Tabla R2", "RMS BF pico (mV)", 0.462, 3, "emg/tablas/features_phase.csv", "media de rms_mean_mv", ph_mv[("BF", "pico")]),
+        (D, "VL pico / inicio", 3.1, 1, "emg/tablas/features_phase.csv", "cociente de medias", ph.mean()[("VL", "pico")] / ph.mean()[("VL", "inicio")]),
+        (D, "VL pico / recuperación", 1.5, 1, "emg/tablas/features_phase.csv", "cociente de medias", ph.mean()[("VL", "pico")] / ph.mean()[("VL", "recuperacion")]),
+        (D, "VL pico / reposo", 12, 0, "features_phase + summary_stages", "pico (%) / REST (%)", ph.mean()[("VL", "pico")] / st.loc[("REST", "VL"), "rms_mean_pct"]),
     ]
-    for m, vals in {"VL": (49.5, 50.7, 49.6), "BF": (91.6, 95.4, 96.1)}.items():
+    for m, vals in {"VL": (43.0, 41.1, 43.2), "BF": (46.3, 44.4, 43.1)}.items():
         for k, val in zip((1, 2, 3), vals):
             rows.append(("Tabla R3", f"MDF {m} serie {k} (Hz)", val, 1, "emg/tablas/features_phase.csv",
                          f"media de mdf_hz, {m}, serie {k}, valid", mdf_s.mean()[(m, k)]))
     rows += [
-        ("Tabla R3", "MDF VL pico (Hz)", 39.9, 1, "emg/tablas/features_phase.csv", "media de mdf_hz, VL, pico", mdf_ph[("VL", "pico")]),
-        ("Tabla R3", "MDF VL inicio (Hz)", 45.8, 1, "emg/tablas/features_phase.csv", "media de mdf_hz, VL, inicio", mdf_ph[("VL", "inicio")]),
-        ("Tabla R3", "MDF VL recuperación (Hz)", 63.9, 1, "emg/tablas/features_phase.csv", "media de mdf_hz, VL, recuperacion", mdf_ph[("VL", "recuperacion")]),
-        (D, "Latencias medibles (casos válidos)", 7, 0, "emg/tablas/onsets.csv", "onset_status = ok, valid", int((vo["onset_status"] == "ok").sum())),
-        (D, "Casos válidos (rep. × músculo)", 98, 0, "emg/tablas/onsets.csv", "valid = True", len(vo)),
-        (D, "Umbral de inicio VL (mV)", 0.021, 3, "emg/tablas/onsets.csv", "threshold_mv, VL", ons.loc[ons["muscle"] == "VL", "threshold_mv"].iloc[0]),
-        (D, "Umbral de inicio BF (mV)", 0.006, 3, "emg/tablas/onsets.csv", "threshold_mv, BF", ons.loc[ons["muscle"] == "BF", "threshold_mv"].iloc[0]),
+        ("Tabla R3", "MDF VL pico (Hz)", 35.6, 1, "emg/tablas/features_phase.csv", "media de mdf_hz, VL, pico", mdf_ph[("VL", "pico")]),
+        ("Tabla R3", "MDF VL inicio (Hz)", 43.4, 1, "emg/tablas/features_phase.csv", "media de mdf_hz, VL, inicio", mdf_ph[("VL", "inicio")]),
+        ("Tabla R3", "MDF VL recuperación (Hz)", 48.3, 1, "emg/tablas/features_phase.csv", "media de mdf_hz, VL, recuperacion", mdf_ph[("VL", "recuperacion")]),
+        (D, "Latencias medibles (casos válidos)", 23, 0, "emg/tablas/onsets.csv", "onset_status = ok, valid", int((vo["onset_status"] == "ok").sum())),
+        (D, "Casos válidos (rep. × músculo)", 96, 0, "emg/tablas/onsets.csv", "valid = True", len(vo)),
+        (D, "Umbral de inicio VL (mV)", 0.168, 3, "emg/tablas/onsets.csv", "threshold_mv, VL", ons.loc[ons["muscle"] == "VL", "threshold_mv"].iloc[0]),
+        (D, "Umbral de inicio BF (mV)", 0.023, 3, "emg/tablas/onsets.csv", "threshold_mv, BF", ons.loc[ons["muscle"] == "BF", "threshold_mv"].iloc[0]),
     ]
     for mom, (vl, dvl, ct, dct, rd, drd) in {
             "T1": (28.32, 0.00, 27.64, 0.00, 27.52, 0.00), "T3": (28.40, 0.08, 27.64, 0.00, 27.46, -0.06),
