@@ -311,6 +311,9 @@ static void wifi_connect() {
 #else
   WiFi.begin(WIFI_SSID, WIFI_PASS);   // WPA2-Personal (hotspot o router)
 #endif
+  // SuperMini montada en la PCB: a potencia máxima el pico de corriente/antena desafinada
+  // impiden completar la autenticación (AUTH_EXPIRE). 8.5 dBm sí conecta.
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
   Serial.printf("Conectando a %s", WIFI_SSID);
   while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print("."); }
   Serial.printf("\nIP: %s  (TCP %d, RSSI %d dBm)\n", WiFi.localIP().toString().c_str(), TCP_PORT, WiFi.RSSI());
